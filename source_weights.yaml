@@ -1,0 +1,26 @@
+# PATCH B1 — bande neutre un peu plus fine
+neutral_band:
+  eps: 0.04         # (était 0.10) -> plus de scores ≠ 0 mais sans excès
+
+# PATCH B2 — récence + courte (renforce les news récentes)
+recency:
+  half_life_days: 5   # (était 7 ou 10)
+
+# PATCH B3 — qualité des sources / régions
+source_name:
+  datacenterdynamics.com: 1.15
+  hpcwire.com:            1.10
+  nvidia.com:             1.05     # posts produits/SDK = impact modéré
+  biztoc.com:             0.70     # agrégateur -> downweight
+  # défaut si inconnu = 1.0 (ne pas toucher)
+
+region:
+  NA:     1.05
+  EU:     1.05
+  APAC:   1.00
+  Global: 0.95
+
+# PATCH B4 — confiance : léger boost si classif stable
+confidence:
+  min: 0.55               # (était 0.60/0.50) -> tes 0.592 passent
+  scale: 0.20             # (0.0–0.2 de bonus)

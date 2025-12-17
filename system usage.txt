@@ -1,0 +1,3 @@
+Pour l'etape 1: ApIs pour les donees de nouvelles: OpenSanctions; News API; Flux RSS Medium & Blogs IA
+
+pour le pipeline:

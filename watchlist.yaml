@@ -1,0 +1,21 @@
+# watchlist.yaml
+# Liste de tickers IA/DC utilisée pour la mise à jour quotidienne et le training.
+tickers:
+  - NVDA
+  - AMD
+  - INTC
+  - MSFT
+  - GOOGL
+  - TSM
+  - AVGO
+  - META
+
+# Date de début minimale pour récupérer les historiques de prix.
+start: "2017-01-01"
+
+# (optionnel) Hedge / benchmark par défaut si tu veux le réutiliser
+benchmark: "QQQ"
+
+# v1.8: Config de la fenêtre d'entraînement
+training:
+  window_years: 2   # n'utiliser que les 2 dernières années de données pour entraîner les modèles

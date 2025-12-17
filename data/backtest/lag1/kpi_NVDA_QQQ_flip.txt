@@ -1,0 +1,1 @@
+[placebo:flip] Sharpe (net): 0.90 | MaxDD: -0.1% | Vol: 1.5% | Turnover: 0.008

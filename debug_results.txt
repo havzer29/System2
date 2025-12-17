@@ -1,0 +1,20 @@
+2025-11-22 23:09:45,618 - INFO - --- Processing NVDA ---
+2025-11-22 23:09:45,619 - INFO - Aligning data from data/impact/impact_NVDA_expanded.csv...
+2025-11-22 23:09:45,770 - INFO - Aligned data saved to data/impact/impact_NVDA_shifted_open.csv
+2025-11-22 23:09:45,800 - ERROR - No results generated for NVDA.
+2025-11-22 23:09:45,800 - INFO - --- Processing AMD ---
+2025-11-22 23:09:45,800 - INFO - Aligning data from data/impact/impact_AMD_expanded.csv...
+2025-11-22 23:09:45,808 - INFO - Aligned data saved to data/impact/impact_AMD_shifted_open.csv
+2025-11-22 23:09:45,824 - ERROR - No results generated for AMD.
+2025-11-22 23:09:45,824 - INFO - --- Processing INTC ---
+2025-11-22 23:09:45,824 - INFO - Aligning data from data/impact/impact_INTC_expanded.csv...
+2025-11-22 23:09:45,828 - INFO - Aligned data saved to data/impact/impact_INTC_shifted_open.csv
+2025-11-22 23:09:45,845 - ERROR - No results generated for INTC.
+2025-11-22 23:09:45,845 - INFO - --- Processing MSFT ---
+2025-11-22 23:09:45,845 - INFO - Aligning data from data/impact/impact_MSFT_expanded.csv...
+2025-11-22 23:09:45,849 - INFO - Aligned data saved to data/impact/impact_MSFT_shifted_open.csv
+2025-11-22 23:09:45,864 - ERROR - No results generated for MSFT.
+2025-11-22 23:09:45,864 - INFO - --- Processing GOOGL ---
+2025-11-22 23:09:45,864 - INFO - Aligning data from data/impact/impact_GOOGL_expanded.csv...
+2025-11-22 23:09:45,868 - INFO - Aligned data saved to data/impact/impact_GOOGL_shifted_open.csv
+2025-11-22 23:09:45,883 - ERROR - No results generated for GOOGL.

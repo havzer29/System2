@@ -1,0 +1,28 @@
+{
+  "ticker": "TSM",
+  "n_samples": 18,
+  "n_train": 14,
+  "n_valid": 4,
+  "start_date": "2025-10-28",
+  "end_date": "2025-11-21",
+  "feature_names": [
+    "count_1d",
+    "score_mean_1d",
+    "score_ema_1d",
+    "count_3d",
+    "score_mean_3d",
+    "score_ema_3d",
+    "count_5d",
+    "score_mean_5d",
+    "score_ema_5d"
+  ],
+  "brier": null,
+  "auc": null,
+  "stage": "early",
+  "brier_mean": null,
+  "brier_std": null,
+  "auc_mean": null,
+  "auc_std": null,
+  "calibration_method": "none",
+  "calibration_status": "none"
+}

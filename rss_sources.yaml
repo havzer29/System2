@@ -1,0 +1,54 @@
+# rss_sources.yaml
+regions:
+  NA:
+    - name: NVIDIA Blog
+      url: https://blogs.nvidia.com/feed/
+      source_name: nvidia_blog
+    - name: Microsoft Azure Blog
+      url: https://azure.microsoft.com/en-us/blog/feed/
+      source_name: azure_blog
+    - name: Google Cloud Blog
+      url: https://cloud.google.com/blog/rss/
+      source_name: gcp_blog
+    - name: AWS News Blog
+      url: https://aws.amazon.com/blogs/aws/feed/
+      source_name: aws_blog
+    - name: Data Center Knowledge
+      url: https://www.datacenterknowledge.com/rss
+      source_name: dck
+    - name: SemiAnalysis
+      url: https://semianalysis.com/feed/
+      source_name: semianalysis
+    - name: MLPerf
+      url: https://mlcommons.org/en/news/rss/
+      source_name: mlperf
+  EU:
+    - name: DataCenter Dynamics (EU feed)
+      url: https://www.datacenterdynamics.com/en/rss/
+      source_name: dcd
+    - name: EU Digital (AI policy)
+      url: https://digital-strategy.ec.europa.eu/en/news/feed
+      source_name: eu_digital
+    - name: The Register (Data/AI)
+      url: https://www.theregister.com/headlines.atom
+      source_name: theregister
+  APAC:
+    - name: Nikkei Asia Tech
+      url: https://asia.nikkei.com/rss/feed/nar
+      source_name: nikkei
+    - name: TechWire Asia
+      url: https://techwireasia.com/feed/
+      source_name: techwireasia
+  Global:
+    - name: HPCWire
+      url: https://www.hpcwire.com/feed/
+      source_name: hpcwire
+    - name: The Verge AI
+      url: https://www.theverge.com/rss/index.xml
+      source_name: theverge
+    - name: VentureBeat AI
+      url: https://venturebeat.com/category/ai/feed/
+      source_name: venturebeat_ai
+    - name: Medium AI
+      url: https://medium.com/feed/tag/artificial-intelligence
+      source_name: medium_ai

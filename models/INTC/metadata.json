@@ -1,0 +1,28 @@
+{
+  "ticker": "INTC",
+  "n_samples": 6,
+  "n_train": 4,
+  "n_valid": 2,
+  "start_date": "2025-11-24",
+  "end_date": "2025-12-04",
+  "feature_names": [
+    "count_1d",
+    "score_mean_1d",
+    "score_ema_1d",
+    "count_3d",
+    "score_mean_3d",
+    "score_ema_3d",
+    "count_5d",
+    "score_mean_5d",
+    "score_ema_5d"
+  ],
+  "brier": null,
+  "auc": null,
+  "stage": "early",
+  "brier_mean": null,
+  "brier_std": null,
+  "auc_mean": null,
+  "auc_std": null,
+  "calibration_method": "none",
+  "calibration_status": "none"
+}

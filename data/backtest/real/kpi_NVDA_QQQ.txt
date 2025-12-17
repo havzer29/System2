@@ -1,0 +1,7 @@
+ticker=NVDA, hedge=QQQ, since=2025-10-25
+rebalance=daily, ema=2, agg_window=2, hold_days=2, eps=0.008, wmax=0.9
+fees_bps=5.0, slip_bps=2.0, vol_target=0.1, price_source=stooq
+capital=2000.0, cb_enable=True, cb_mdd=0.15, cb_es=0.02, cb_window=60
+neutral_tol=0.01, hedge_volnorm=True, carry_weekend=False
+placebo_shuffle=False, placebo_flip=False
+Sharpe=-6.1490, MaxDD=-5.7217%, Vol=17.0722%, Turnover=0.207

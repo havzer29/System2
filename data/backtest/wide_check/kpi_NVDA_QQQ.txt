@@ -1,0 +1,1 @@
+Sharpe (net): 0.40 | MaxDD: -0.8% | Vol: 1.6% | Turnover: 0.004

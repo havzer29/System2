@@ -1,0 +1,184 @@
+2025-11-23 12:49:07,985 - INFO - --- Processing NVDA ---
+2025-11-23 12:49:07,985 - INFO - Aligning data from data/impact/impact_NVDA_expanded.csv...
+2025-11-23 12:49:08,119 - INFO - Aligned data saved to data/impact/impact_NVDA_shifted_open.csv
+2025-11-23 12:49:08,153 - INFO - --- Processing AMD ---
+2025-11-23 12:49:08,153 - INFO - Aligning data from data/impact/impact_AMD_expanded.csv...
+2025-11-23 12:49:08,159 - INFO - Aligned data saved to data/impact/impact_AMD_shifted_open.csv
+2025-11-23 12:49:08,177 - INFO - --- Processing INTC ---
+2025-11-23 12:49:08,178 - INFO - Aligning data from data/impact/impact_INTC_expanded.csv...
+2025-11-23 12:49:08,182 - INFO - Aligned data saved to data/impact/impact_INTC_shifted_open.csv
+2025-11-23 12:49:08,199 - INFO - --- Processing MSFT ---
+2025-11-23 12:49:08,199 - INFO - Aligning data from data/impact/impact_MSFT_expanded.csv...
+2025-11-23 12:49:08,202 - INFO - Aligned data saved to data/impact/impact_MSFT_shifted_open.csv
+2025-11-23 12:49:08,219 - INFO - --- Processing GOOGL ---
+2025-11-23 12:49:08,219 - INFO - Aligning data from data/impact/impact_GOOGL_expanded.csv...
+2025-11-23 12:49:08,223 - INFO - Aligned data saved to data/impact/impact_GOOGL_shifted_open.csv
+2025-11-23 12:49:08,241 - INFO - --- Processing TSM ---
+2025-11-23 12:49:08,241 - INFO - Aligning data from data/impact/impact_TSM_expanded.csv...
+2025-11-23 12:49:08,244 - INFO - Aligned data saved to data/impact/impact_TSM_shifted_open.csv
+2025-11-23 12:49:08,259 - INFO - --- Processing AVGO ---
+2025-11-23 12:49:08,259 - INFO - Aligning data from data/impact/impact_AVGO_expanded.csv...
+2025-11-23 12:49:08,262 - INFO - Aligned data saved to data/impact/impact_AVGO_shifted_open.csv
+2025-11-23 12:49:08,279 - INFO - --- Processing META ---
+2025-11-23 12:49:08,279 - INFO - Aligning data from data/impact/impact_META_expanded.csv...
+2025-11-23 12:49:08,282 - INFO - Aligned data saved to data/impact/impact_META_shifted_open.csv
+Signal days non-zero: 12 | Window: 2025-11-12 -> 2025-11-23
+DEBUG: NVDA Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 1, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 23
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 12 | Window: 2025-11-12 -> 2025-11-23
+DEBUG: NVDA Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 1, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 23
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 12 | Window: 2025-11-12 -> 2025-11-23
+DEBUG: NVDA Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 3, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 23
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 12 | Window: 2025-11-12 -> 2025-11-23
+DEBUG: NVDA Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 3, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 23
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 12 | Window: 2025-11-12 -> 2025-11-23
+DEBUG: NVDA Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 5, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 23
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 12 | Window: 2025-11-12 -> 2025-11-23
+DEBUG: NVDA Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 5, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 23
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+
+>>> NVDA Final Call: LONG (Avg Weight: 1.0000)
+Signal days non-zero: 12 | Window: 2025-11-12 -> 2025-11-23
+DEBUG: AMD Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 1, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 12
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 12 | Window: 2025-11-12 -> 2025-11-23
+DEBUG: AMD Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 1, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 12
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 12 | Window: 2025-11-12 -> 2025-11-23
+DEBUG: AMD Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 3, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 12
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 12 | Window: 2025-11-12 -> 2025-11-23
+DEBUG: AMD Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 3, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 12
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 12 | Window: 2025-11-12 -> 2025-11-23
+DEBUG: AMD Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 5, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 12
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 12 | Window: 2025-11-12 -> 2025-11-23
+DEBUG: AMD Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 5, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 12
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+
+>>> AMD Final Call: LONG (Avg Weight: 1.0000)
+Signal days non-zero: 10 | Window: 2025-11-13 -> 2025-11-22
+DEBUG: INTC Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 1, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 10
+DEBUG: Last Date: 2025-11-22 00:00:00+00:00, Weight: -1.0
+Signal days non-zero: 10 | Window: 2025-11-13 -> 2025-11-22
+DEBUG: INTC Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 1, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 10
+DEBUG: Last Date: 2025-11-22 00:00:00+00:00, Weight: -1.0
+Signal days non-zero: 10 | Window: 2025-11-13 -> 2025-11-22
+DEBUG: INTC Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 3, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 10
+DEBUG: Last Date: 2025-11-22 00:00:00+00:00, Weight: -1.0
+Signal days non-zero: 10 | Window: 2025-11-13 -> 2025-11-22
+DEBUG: INTC Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 3, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 10
+DEBUG: Last Date: 2025-11-22 00:00:00+00:00, Weight: -1.0
+Signal days non-zero: 10 | Window: 2025-11-13 -> 2025-11-22
+DEBUG: INTC Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 5, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 10
+DEBUG: Last Date: 2025-11-22 00:00:00+00:00, Weight: -1.0
+Signal days non-zero: 10 | Window: 2025-11-13 -> 2025-11-22
+DEBUG: INTC Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 5, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 10
+DEBUG: Last Date: 2025-11-22 00:00:00+00:00, Weight: -1.0
+
+>>> INTC Final Call: SHORT (Avg Weight: -1.0000)
+Signal days non-zero: 10 | Window: 2025-11-12 -> 2025-11-21
+DEBUG: MSFT Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 1, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 10
+DEBUG: Last Date: 2025-11-21 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 10 | Window: 2025-11-12 -> 2025-11-21
+DEBUG: MSFT Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 1, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 10
+DEBUG: Last Date: 2025-11-21 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 10 | Window: 2025-11-12 -> 2025-11-21
+DEBUG: MSFT Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 3, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 10
+DEBUG: Last Date: 2025-11-21 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 10 | Window: 2025-11-12 -> 2025-11-21
+DEBUG: MSFT Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 3, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 10
+DEBUG: Last Date: 2025-11-21 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 10 | Window: 2025-11-12 -> 2025-11-21
+DEBUG: MSFT Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 5, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 10
+DEBUG: Last Date: 2025-11-21 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 10 | Window: 2025-11-12 -> 2025-11-21
+DEBUG: MSFT Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 5, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 10
+DEBUG: Last Date: 2025-11-21 00:00:00+00:00, Weight: 1.0
+
+>>> MSFT Final Call: LONG (Avg Weight: 1.0000)
+Signal days non-zero: 8 | Window: 2025-11-13 -> 2025-11-23
+DEBUG: GOOGL Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 1, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 11
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 9 | Window: 2025-11-13 -> 2025-11-23
+DEBUG: GOOGL Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 1, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 11
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 11 | Window: 2025-11-13 -> 2025-11-23
+DEBUG: GOOGL Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 3, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 11
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 11 | Window: 2025-11-13 -> 2025-11-23
+DEBUG: GOOGL Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 3, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 11
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 11 | Window: 2025-11-13 -> 2025-11-23
+DEBUG: GOOGL Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 5, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 11
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 11 | Window: 2025-11-13 -> 2025-11-23
+DEBUG: GOOGL Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 5, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 11
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+
+>>> GOOGL Final Call: LONG (Avg Weight: 1.0000)
+Signal days non-zero: 11 | Window: 2025-11-13 -> 2025-11-23
+DEBUG: TSM Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 1, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 11
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 11 | Window: 2025-11-13 -> 2025-11-23
+DEBUG: TSM Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 1, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 11
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 11 | Window: 2025-11-13 -> 2025-11-23
+DEBUG: TSM Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 3, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 11
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 11 | Window: 2025-11-13 -> 2025-11-23
+DEBUG: TSM Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 3, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 11
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 11 | Window: 2025-11-13 -> 2025-11-23
+DEBUG: TSM Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 5, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 11
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 11 | Window: 2025-11-13 -> 2025-11-23
+DEBUG: TSM Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 5, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 11
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+
+>>> TSM Final Call: LONG (Avg Weight: 1.0000)
+Signal days non-zero: 12 | Window: 2025-11-12 -> 2025-11-23
+DEBUG: AVGO Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 1, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 12
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 12 | Window: 2025-11-12 -> 2025-11-23
+DEBUG: AVGO Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 1, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 12
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 12 | Window: 2025-11-12 -> 2025-11-23
+DEBUG: AVGO Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 3, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 12
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 12 | Window: 2025-11-12 -> 2025-11-23
+DEBUG: AVGO Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 3, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 12
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 12 | Window: 2025-11-12 -> 2025-11-23
+DEBUG: AVGO Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 5, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 12
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 12 | Window: 2025-11-12 -> 2025-11-23
+DEBUG: AVGO Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 5, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 12
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+
+>>> AVGO Final Call: LONG (Avg Weight: 1.0000)
+Signal days non-zero: 11 | Window: 2025-11-13 -> 2025-11-23
+DEBUG: META Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 1, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 11
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 11 | Window: 2025-11-13 -> 2025-11-23
+DEBUG: META Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 1, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 11
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: 1.0
+Signal days non-zero: 11 | Window: 2025-11-13 -> 2025-11-23
+DEBUG: META Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 3, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 11
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: -1.0
+Signal days non-zero: 11 | Window: 2025-11-13 -> 2025-11-23
+DEBUG: META Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 3, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 11
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: -1.0
+Signal days non-zero: 11 | Window: 2025-11-13 -> 2025-11-23
+DEBUG: META Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 5, 'eps': 0.0, 'hold_days': 1, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 11
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: -1.0
+Signal days non-zero: 11 | Window: 2025-11-13 -> 2025-11-23
+DEBUG: META Params: {'hedge': 0.0, 'rebalance': 'daily', 'ema': 5, 'eps': 0.0, 'hold_days': 2, 'agg_window': 1, 'training_span': '5D', 'test_span': '2D'} Signal Len: 11
+DEBUG: Last Date: 2025-11-23 00:00:00+00:00, Weight: -1.0
+
+>>> META Final Call: SHORT (Avg Weight: -0.3333)

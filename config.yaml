@@ -1,0 +1,25 @@
+# config.yaml
+paths:
+  impact_raw: "data/impact/impact_NVIDIA.csv"
+  impact_shifted: "data/impact/impact_NVIDIA_shifted.csv"
+  impact_shifted_open: "data/impact/impact_NVIDIA_shifted_open.csv"
+  backtest_dir: "data/backtest"
+  validation_dir: "data/validation"
+  audit_block4: "data/audit_block4/audit_impact.md"
+  audit_block5: "data/audit_block5"
+  audit_block5_shift: "data/audit_block5_shift"
+
+params:
+  ticker: "NVDA"
+  hedge: "QQQ"
+  price_source: "stooq"
+  fees_bps: 5.0
+  slip_bps: 2.0
+  capital: 10000.0
+  
+grid:
+  ema: [3, 5, 8, 13, 21]
+  eps: [0.005, 0.01, 0.02]
+  hold_days: [1, 3, 5]
+  agg_window: [1, 3]
+  rebalance: ["daily"]

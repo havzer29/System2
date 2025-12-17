@@ -1,0 +1,12 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+data/prices/
+data/training/
+data/models/
+data/impact/
+data/news.db
+*.log
+.DS_Store

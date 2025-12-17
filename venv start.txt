@@ -1,0 +1,2 @@
+cd C:\Users\pboig\OneDrive\Documents\AAAAAAAA
+.\.venv-trading\Scripts\Activate.ps1
