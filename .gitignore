@@ -1,12 +1,15 @@
 .venv/
 venv/
+node_modules/
 __pycache__/
 *.pyc
-.ipynb_checkpoints/
+*.log
+.DS_Store
+
+# Data / artefacts générés (à ajuster selon tes besoins)
 data/prices/
 data/training/
 data/models/
 data/impact/
 data/news.db
-*.log
-.DS_Store
+backup versions/
