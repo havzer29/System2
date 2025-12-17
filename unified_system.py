@@ -31,6 +31,7 @@ INDEX_HTML = """<!DOCTYPE html>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI/DC TRADING TERMINAL</title>
     <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
     <div class="terminal-container">
@@ -38,6 +39,7 @@ INDEX_HTML = """<!DOCTYPE html>
             <div class="logo">ATOMIC <span class="orange">TERMINAL</span> // AI-DC </div>
             <div class="status">
                 SYSTEM: <span class="green">ONLINE</span> | LATENCY: 12ms | <span id="clock"></span>
+                <button id="perf-button" class="action-btn" onclick="showPortfolioPerf()">PORTFOLIO PERF</button>
                 <button id="retrain-button" class="action-btn">RETRAIN MODELS</button>
                 <span id="retrain-status" class="status-text"></span>
             </div>
@@ -169,6 +171,88 @@ INDEX_HTML = """<!DOCTYPE html>
                             <div class="drivers-box">
                                 <h4>DRIVERS RÉCENTS</h4>
                                 <div id="drivers-content" class="small-text">--</div>
+            </section>
+
+            <!-- PORTFOLIO PERF VIEW (Grid Layout) -->
+            <section id="portfolio-perf-view" class="dashboard-view hidden">
+                 <div class="panel-header">
+                    PORTFOLIO PERFORMANCE (REAL MONEY)
+                    <span id="pp-status-bar" class="pp-status-bar">DB: -- | Last Fill: -- | Last NAV: --</span>
+                    <button class="close-btn" onclick="closeDetail()">[← BACK TO DASHBOARD]</button>
+                </div>
+
+                <!-- LEFT COL: KPI -->
+                <div class="pp-col-kpi">
+                    <div class="detail-card">
+                        <h3>NAV</h3>
+                        <div id="pp-nav" class="big-value">--</div>
+                    </div>
+                    <div class="detail-card">
+                        <h3>TOTAL RETURN</h3>
+                        <div id="pp-perf" class="big-value">--</div>
+                    </div>
+                     <div class="detail-card">
+                        <h3>METRICS</h3>
+                        <table class="kpi-table">
+                             <tr><td>Sharpe:</td><td id="pp-sharpe">--</td></tr>
+                             <tr><td>Vol:</td><td id="pp-vol">--</td></tr>
+                             <tr><td>MaxDD:</td><td id="pp-mdd">--</td></tr>
+                        </table>
+                    </div>
+                     <div class="detail-card">
+                        <h3>COSTS (CUM)</h3>
+                        <div id="pp-costs" class="big-value" style="color: #ff6666;">--</div>
+                    </div>
+                    <div class="detail-card">
+                        <h3>INFO</h3>
+                        <div class="small-text">Valuation: Adj Close</div>
+                        <div class="small-text">Exec: Next Open</div>
+                    </div>
+                </div>
+
+                <!-- MIDDLE COL: NAV CHART -->
+                <div class="pp-col-nav detail-card">
+                    <h3>NAV HISTORY ($)</h3>
+                    <div style="flex: 1; position: relative;">
+                         <canvas id="navChart"></canvas>
+                         <div id="nav-chart-msg" class="chart-placeholder" style="position:absolute;top:0;left:0;width:100%;height:100%;display:none;">No Data Yet</div>
+                    </div>
+                </div>
+
+                <!-- RIGHT COL: DD CHART -->
+                <div class="pp-col-dd detail-card">
+                     <h3>DRAWDOWN (%)</h3>
+                     <div style="flex: 1; position: relative;">
+                        <canvas id="ddChart"></canvas>
+                        <div id="dd-chart-msg" class="chart-placeholder" style="position:absolute;top:0;left:0;width:100%;height:100%;display:none;">No Data Yet</div>
+                    </div>
+                </div>
+
+                <!-- BOTTOM ROW: TABLES -->
+                <div class="pp-row-tables">
+                    <!-- POSITIONS -->
+                    <div class="pp-table-container">
+                         <div class="chart-header" style="margin:5px; border:none;"><h3>POSITIONS (LATEST)</h3></div>
+                         <div class="pp-table-scroll">
+                             <table id="pp-positions-table" class="kpi-table" style="padding: 5px;">
+                                 <thead><th>TICKER</th><th style="text-align:right;">SHARES</th><th style="text-align:right;">VAL</th><th style="text-align:right;">AVG PX</th></thead>
+                                 <tbody></tbody>
+                             </table>
+                         </div>
+                    </div>
+                    <!-- ORDERS -->
+                     <div class="pp-table-container">
+                         <div class="chart-header" style="margin:5px; border:none;"><h3>LATEST ORDERS</h3></div>
+                         <div class="pp-table-scroll">
+                             <table id="pp-orders-table" class="kpi-table" style="padding: 5px;">
+                                 <thead><th>DATE</th><th>TICKER</th><th>SIDE</th><th style="text-align:right;">AMT</th><th style="text-align:right;">PX</th><th>STAT</th></thead>
+                                 <tbody></tbody>
+                             </table>
+                         </div>
+                    </div>
+                </div>
+            </section>
+
         <footer>
             <div class="command-line">
                 <span class="prompt">></span> <input type="text" placeholder="ENTER COMMAND..." disabled>
@@ -513,13 +597,84 @@ main {
 }
 
 .scroll-text {
-    width: 100%;
-    height: 100%;
-    overflow-y: auto;
     white-space: pre-wrap;
     font-size: 0.7em;
     padding: 5px;
     color: var(--accent-blue);
+}
+
+/* PORTFOLIO PERF GRID LAYOUT */
+#portfolio-perf-view {
+    display: grid;
+    grid-template-columns: 240px 1fr 1fr;
+    grid-template-rows: 40px auto 1fr; /* Header, Charts, Tables */
+    gap: 15px;
+    height: 100%;
+    padding: 10px;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+#portfolio-perf-view .panel-header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    margin-bottom: 0;
+}
+
+.pp-col-kpi {
+    grid-column: 1;
+    grid-row: 2 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+}
+
+.pp-col-nav {
+    grid-column: 2;
+    grid-row: 2;
+    min-height: 300px;
+    display: flex;
+    flex-direction: column;
+}
+
+.pp-col-dd {
+    grid-column: 3;
+    grid-row: 2;
+    min-height: 300px;
+    display: flex;
+    flex-direction: column;
+}
+
+.pp-row-tables {
+    grid-column: 2 / -1;
+    grid-row: 3;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    overflow: hidden;
+}
+
+.pp-table-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    border: 1px solid #333;
+}
+
+.pp-table-scroll {
+    flex: 1;
+    overflow-y: auto;
+}
+
+.pp-status-bar {
+    font-size: 0.8em; 
+    color: #666; 
+    margin-left: 20px;
+    font-weight: normal;
+}
 }
 
 .signal-explanation {
@@ -1333,6 +1488,185 @@ setInterval(fetchInference, 30000);
 setInterval(fetchNews, 60000);
 setInterval(fetchLeaderboard, 60000);
 setInterval(loadPortfolio, 60000);
+
+function showPortfolioPerf() {
+    document.getElementById('main-dashboard').classList.add('hidden');
+    document.getElementById('company-detail').classList.add('hidden');
+    const view = document.getElementById('portfolio-perf-view');
+    view.classList.remove('hidden');
+    loadPortfolioPerfData();
+}
+
+// Overwrite closeDetail to handle new view
+function closeDetail() {
+    document.getElementById('company-detail').classList.add('hidden');
+    document.getElementById('portfolio-perf-view').classList.add('hidden');
+    document.getElementById('main-dashboard').classList.remove('hidden');
+}
+
+let navChartInstance = null;
+let ddChartInstance = null;
+
+async function loadPortfolioPerfData() {
+    try {
+        const statusBar = document.getElementById('pp-status-bar');
+        
+        // Fetch NAV
+        const resNav = await fetch('/api/portfolio/nav?window=all');
+        const dataNav = await resNav.json();
+        
+        // Fetch Positions
+        const resPos = await fetch('/api/portfolio/positions');
+        const dataPos = await resPos.json();
+        
+        // Fetch Orders
+        const resOrd = await fetch('/api/portfolio/orders?limit=50');
+        const dataOrd = await resOrd.json();
+
+        // Update Status
+        let lastNavDate = "N/A";
+        let lastFillDate = "N/A";
+        let dbStatus = "OK";
+        
+        if (dataNav.series && dataNav.series.length > 0) {
+            lastNavDate = dataNav.series[dataNav.series.length-1].date;
+        }
+        if (dataPos.date) {
+            lastFillDate = dataPos.date;
+        }
+        statusBar.innerText = `DB: ${dbStatus} | Last Fill: ${lastFillDate} | Last NAV: ${lastNavDate}`;
+
+        // Update KPI
+        if (dataNav.kpis) {
+            document.getElementById('pp-nav').innerText = '$' + (dataNav.kpis.nav_last?.toFixed(0) || '0');
+            document.getElementById('pp-perf').innerText = (dataNav.kpis.perf_cum != null ? (dataNav.kpis.perf_cum * 100).toFixed(2) + '%' : '--');
+            document.getElementById('pp-sharpe').innerText = (dataNav.kpis.sharpe_simple?.toFixed(2) || '--');
+            document.getElementById('pp-vol').innerText = (dataNav.kpis.vol != null ? (dataNav.kpis.vol * 100).toFixed(1) + '%' : '--');
+            document.getElementById('pp-mdd').innerText = (dataNav.kpis.max_dd != null ? (dataNav.kpis.max_dd * 100).toFixed(1) + '%' : '--');
+            document.getElementById('pp-costs').innerText = '$' + (dataNav.kpis.costs_cum?.toFixed(0) || '0');
+            
+            // Color perf
+            const pElem = document.getElementById('pp-perf');
+            if (dataNav.kpis.perf_cum > 0) pElem.className = 'big-value green';
+            else if (dataNav.kpis.perf_cum < 0) pElem.className = 'big-value red';
+            else pElem.className = 'big-value';
+        }
+
+        // Render Charts
+        const hasData = dataNav.series && dataNav.series.length > 0;
+        document.getElementById('nav-chart-msg').style.display = hasData ? 'none' : 'flex';
+        document.getElementById('dd-chart-msg').style.display = hasData ? 'none' : 'flex';
+
+        if (hasData) {
+            const labels = dataNav.series.map(d => d.date);
+            const navs = dataNav.series.map(d => d.nav);
+            const dds = dataNav.series.map(d => d.drawdown * 100);
+
+            renderChart('navChart', labels, navs, 'NAV ($)', 'rgb(75, 192, 192)', "start", false);
+            renderChart('ddChart', labels, dds, 'Drawdown (%)', 'rgb(255, 99, 132)', true, true);
+        } else {
+             // Clear charts if no data
+             renderChart('navChart', [], [], 'NAV ($)', 'rgb(75, 192, 192)', "start", false);
+             renderChart('ddChart', [], [], 'Drawdown (%)', 'rgb(255, 99, 132)', true, true);
+        }
+
+        // Positions Table
+        const posTbody = document.querySelector('#pp-positions-table tbody');
+        posTbody.innerHTML = '';
+        if (dataPos.positions && dataPos.positions.length > 0) {
+             dataPos.positions.forEach(p => {
+                 const tr = document.createElement('tr');
+                 tr.innerHTML = `
+                    <td>${p.ticker}</td>
+                    <td style="text-align:right;">${p.shares.toFixed(2)}</td>
+                    <td style="text-align:right;">$${p.market_value.toFixed(0)}</td>
+                    <td style="text-align:right;">${p.avg_price.toFixed(2)}</td>
+                 `;
+                 posTbody.appendChild(tr);
+             });
+        } else {
+            posTbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#666;">No active positions.</td></tr>';
+        }
+
+        // Orders Table
+        const ordTbody = document.querySelector('#pp-orders-table tbody');
+        ordTbody.innerHTML = '';
+        if (dataOrd.orders && dataOrd.orders.length > 0) {
+             dataOrd.orders.forEach(o => {
+                 const tr = document.createElement('tr');
+                 const color = o.side === 'LONG' ? 'green' : (o.side === 'SHORT' ? 'red' : '');
+                 tr.innerHTML = `
+                    <td style="font-size:0.9em;">${o.date}</td>
+                    <td>${o.ticker}</td>
+                    <td class="${color}">${o.side}</td>
+                    <td style="text-align:right;">$${Math.abs(o.notional).toFixed(0)}</td>
+                    <td style="text-align:right;">${o.exec_price ? o.exec_price.toFixed(2) : '-'}</td>
+                    <td>${o.status === 'FILLED' ? '<span class="green">FILLED</span>' : '<span class="orange">'+o.status+'</span>'}</td>
+                 `;
+                 ordTbody.appendChild(tr);
+             });
+        } else {
+             ordTbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#666;">No orders found.</td></tr>';
+        }
+
+    } catch (e) {
+        console.error("Error loading portfolio perf", e);
+        document.getElementById('pp-status-bar').innerText = "DATA ERROR";
+    }
+}
+
+function renderChart(canvasId, labels, data, label, color, fill, isPct) {
+    const ctx = document.getElementById(canvasId).getContext('2d');
+    
+    if (canvasId === 'navChart' && navChartInstance) {
+        navChartInstance.destroy();
+    }
+    if (canvasId === 'ddChart' && ddChartInstance) {
+        ddChartInstance.destroy();
+    }
+
+    const config = {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: label,
+                data: data,
+                borderColor: color,
+                backgroundColor: color,
+                tension: 0.1,
+                fill: fill,
+                pointRadius: (data.length > 50 ? 0 : 2)
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            scales: {
+                x: { display: true, ticks: { maxTicksLimit: 8 } },
+                y: { 
+                    display: true,
+                    beginAtZero: false, // For NAV to show variation better
+                    ticks: {
+                        callback: function(value) {
+                             return isPct ? value + '%' : '$' + value;
+                        }
+                    }
+                }
+            },
+            plugins: {
+                legend: { display: false }
+            }
+        }
+    };
+    
+    const chart = new Chart(ctx, config);
+    
+    if (canvasId === 'navChart') navChartInstance = chart;
+    if (canvasId === 'ddChart') ddChartInstance = chart;
+}
+
 """
 
 # --- UTILS IO ---
@@ -1981,6 +2315,143 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self.wfile.write(payload)
             except Exception as e:
                 logging.error(f"Error in /api/portfolio: {e}")
+                self.send_error(500, str(e))
+
+        elif parsed_path.path.startswith('/api/portfolio/'):
+            # New Endpoints
+            from portfolio_tracker import PortfolioTracker
+            pt = PortfolioTracker()
+            
+            try:
+                sub = parsed_path.path.split('/')[-1]
+                
+                if sub.startswith("nav"):
+                    # /api/portfolio/nav
+                    with pt._get_conn() as conn:
+                        rows = conn.execute("SELECT date, nav, pnl_day, pnl_cum, costs FROM portfolio_nav ORDER BY date ASC").fetchall()
+                        
+                    series = []
+                    prev_peak = -999999
+                    
+                    # Calc Drawdown on the fly or stored?
+                    # Storage schema doesn't have DD, let's calc.
+                    costs_cum = 0.0
+                    
+                    for r in rows:
+                        d = r[0] # date
+                        nav = r[1]
+                        costs_cum += r[4]
+                        
+                        if nav > prev_peak: prev_peak = nav
+                        dd = (nav / prev_peak - 1.0) if prev_peak > 0 else 0.0
+                        
+                        series.append({
+                            "date": d,
+                            "nav": nav,
+                            "pnl_day": r[2],
+                            "drawdown": dd
+                        })
+                        
+                    # Stats
+                    kpis = {}
+                    if series:
+                        last = series[-1]
+                        first = series[0]
+                        
+                        perf_cum = (last["nav"] / 10000.0) - 1.0 # Assuming 10k start? Or use first["nav"]?
+                        # Better to read initial_nav from meta
+                        init_nav = float(pt.get_meta('initial_nav', 10000.0))
+                        perf_cum = (last["nav"] / init_nav) - 1.0
+                        
+                        dds = [s["drawdown"] for s in series]
+                        max_dd = min(dds) if dds else 0.0
+                        
+                        # Sharpe approx (daily mean / daily std) * sqrt(252)
+                        pnls = [s["pnl_day"]/init_nav for s in series] # approx returns
+                        import numpy as np
+                        if len(pnls) > 1:
+                            mu = np.mean(pnls)
+                            sig = np.std(pnls)
+                            sharpe = (mu/sig * np.sqrt(252)) if sig > 0 else 0.0
+                            vol = sig * np.sqrt(252)
+                        else:
+                            sharpe = 0.0
+                            vol = 0.0
+                            
+                        kpis = {
+                            "perf_cum": perf_cum,
+                            "max_dd": max_dd,
+                            "sharpe_simple": sharpe,
+                            "vol": vol,
+                            "costs_cum": costs_cum,
+                            "nav_last": last["nav"]
+                        }
+                        
+                    resp = {"series": series, "kpis": kpis}
+                    
+                elif sub.startswith("positions"):
+                    # /api/portfolio/positions
+                    from yfinance_prices import get_latest_price
+                    # Get latest positions
+                    # Find last date
+                    with pt._get_conn() as conn:
+                        last_date_row = conn.execute("SELECT MAX(date) FROM portfolio_positions").fetchone()
+                        
+                    positions_list = []
+                    if last_date_row and last_date_row[0]:
+                        last_date = last_date_row[0]
+                        with pt._get_conn() as conn:
+                             rows = conn.execute("SELECT ticker, shares, avg_price FROM portfolio_positions WHERE date=?", (last_date,)).fetchall()
+                        
+                        for r in rows:
+                            ticker = r[0]
+                            shares = r[1]
+                            avg_px = r[2]
+                            
+                            # Get current price
+                            last_close = get_latest_price(ticker) or avg_px
+                            mkt_val = shares * last_close
+                            
+                            positions_list.append({
+                                "ticker": ticker,
+                                "shares": shares,
+                                "avg_price": avg_px,
+                                "last_adj_close": last_close,
+                                "market_value": mkt_val,
+                                "side": "LONG" if shares > 0 else "SHORT"
+                            })
+                            
+                    resp = {"positions": positions_list, "date": last_date_row[0] if last_date_row else None}
+                    
+                elif sub.startswith("orders"):
+                    # /api/portfolio/orders
+                    with pt._get_conn() as conn:
+                        rows = conn.execute("SELECT ts_utc, ticker, side, notional_usd, exec_price, exec_date, status FROM portfolio_orders ORDER BY ts_utc DESC LIMIT 50").fetchall()
+                    
+                    orders_list = []
+                    for r in rows:
+                        orders_list.append({
+                            "date": r[0].split('T')[0], # just date part
+                            "ticker": r[1],
+                            "side": r[2],
+                            "notional": r[3],
+                            "exec_price": r[4],
+                            "status": r[6]
+                        })
+                    resp = {"orders": orders_list}
+                    
+                else:
+                    resp = {"error": "unknown endpoint"}
+
+                payload = json.dumps(resp).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            except Exception as e:
+                logging.error(f"Error in /api/portfolio/*: {e}")
                 self.send_error(500, str(e))
             
         else:

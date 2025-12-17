@@ -32,6 +32,22 @@ def main():
     summary = {}
     pipeline_status = "success"
     
+    # --- Portfolio Ops (Start of Run) ---
+    from portfolio_tracker import PortfolioTracker
+    pt = PortfolioTracker()
+    today_str = dt.datetime.utcnow().strftime('%Y-%m-%d')
+    
+    log.info("\n=== Step 0: Portfolio Execution (Real) ===")
+    try:
+        # 1. Fill Pending Orders (executed at today's Open)
+        pt.fill_planned_orders(today_str)
+        # 2. Compute NAV (mark-to-market at today's Close)
+        pt.compute_daily_nav(today_str)
+        summary['portfolio_exec'] = {'status': 'success'}
+    except Exception as e:
+        log.exception(f"Error in portfolio execution: {e}")
+        summary['portfolio_exec'] = {'status': 'failed', 'error': str(e)}
+
     # 1. Fetch new articles from NewsAPI -> SQLite
     log.info("\n=== Step 1: Fetching News ===")
     try:
@@ -103,23 +119,57 @@ def main():
     if kpi_stats['failed']:
         pipeline_status = "partial_failure"
     
-    # 4b. Calculate Portfolio Metrics
-    log.info("\n=== Step 4b: Calculating Portfolio Metrics ===")
+    # 4b. Calculate Portfolio Metrics & Plan Rebalance
+    log.info("\n=== Step 4b: Portfolio Planning ===")
     gross_exposure = 0.0
     net_exposure = 0.0
     active_positions = 0
     max_abs_weight = 0.0
     
-    for t, info in snapshot_tickers.items():
-        w = info.get("weight")
-        if w is None:
-            continue
-        gross_exposure += abs(w)
-        net_exposure += w
-        if abs(w) > 0.01:  # Consider positions with weight > 1% as active
-            active_positions += 1
-        max_abs_weight = max(max_abs_weight, abs(w))
-    
+    allocations = {}
+    try:
+        target_gross_usd = float(pt.get_meta("target_gross_usd", 10000.0))
+        # Default weight is usually normalized to 1.0 sum? 
+        # Or individual weights -1 to 1?
+        # In this system, "weight" seems to be per-ticker -1 to 1 (from signals).
+        # We need to decide how to allocate capital.
+        # Strategy: Equal weight or Signal weight?
+        # Existing logic just sums weights.
+        # Let's assume weight is fraction of Capital allocated to this ticker?
+        # A simple approach: Notional = Weight * (TargetGross / NumTickers)? 
+        # Or Notional = Weight * SingleTradeSize?
+        # SPEC: "notional_usd = weight * target_gross_usd"
+        # Since weight is -1..1, this implies we might lever up if we have many tickers.
+        # Let's follow spec strictly: notional = weight * target_gross.
+        # If weight=1.0 and target=10k, we buy 10k of THIS ticker.
+        # If we have 10 tickers, we might have 100k exposure.
+        # This seems to be "Target Position Size per Ticker" rather than "Total Portfolio Value".
+        # Let's proceed with this interpretation.
+        
+        for t, info in snapshot_tickers.items():
+            w = info.get("weight")
+            if w is None:
+                continue
+            
+            # Record metrics
+            gross_exposure += abs(w)
+            net_exposure += w
+            if abs(w) > 0.01:
+                active_positions += 1
+            max_abs_weight = max(max_abs_weight, abs(w))
+            
+            # Plan Allocation
+            notional = w * target_gross_usd
+            allocations[t] = notional
+            
+        # Call Plan Rebalance
+        pt.plan_rebalance(today_str, allocations)
+        log.info(f"Planned rebalance for {len(allocations)} tickers.")
+        
+    except Exception as e:
+        log.exception(f"Error in portfolio planning: {e}")
+        summary['portfolio_plan'] = {'status': 'failed', 'error': str(e)}
+
     portfolio_snapshot = {
         "timestamp": dt.datetime.utcnow().isoformat(),
         "gross_exposure": gross_exposure,
