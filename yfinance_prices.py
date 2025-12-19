@@ -47,19 +47,22 @@ def _fetch_single_ticker(ticker: str, start_date: str) -> pd.DataFrame:
         try:
             df_cache = pd.read_csv(cache_path)
             if not df_cache.empty and "date" in df_cache.columns:
-                df_cache["date"] = pd.to_datetime(df_cache["date"], utc=True)
+                # Use mixed format inference to handle ISO8601 or other formats robustly
+                df_cache["date"] = pd.to_datetime(df_cache["date"], utc=True, format="mixed")
                 df_cache = df_cache.sort_values("date")
                 last_date = df_cache["date"].iloc[-1]
         except Exception as e:
-            log.warning(f"Error reading cache for {ticker}, ignoring: {e}")
-            
+            log.warning(f"Error reading cache for {ticker}, discarding cache: {e}")
+            df_cache = pd.DataFrame()  # Critical: Discard bad cache to avoid type mismatch later
     # 2. Determine fetch range
     fetch_start = start_date
     if last_date is not None:
-        # If we have data up to X, try to fetch from X+1 day
-        # But yfinance 'start' is inclusive, so let's just safety overlap or simple logic
-        # Ideally: fetch_start = last_date + 1 day
-        fetch_start = (last_date + pd.Timedelta(days=1)).strftime('%Y-%m-%d')
+        if last_date.year < 2000:
+            log.warning(f"Cache for {ticker} seems invalid (year {last_date.year}), discarding cache.")
+            last_date = None
+            df_cache = pd.DataFrame()
+        else:
+            fetch_start = (last_date + pd.Timedelta(days=1)).strftime('%Y-%m-%d')
         
     # If fetch_start is in the future, skip
     if pd.to_datetime(fetch_start).date() > now.date():
@@ -76,9 +79,16 @@ def _fetch_single_ticker(ticker: str, start_date: str) -> pd.DataFrame:
                 # auto_adjust=False: returns Open, High, Low, Close, Adj Close, Volume
                 
                 # Use auto_adjust=False to get both authentic Open and Adjust Close
-                new_data = yf.download(ticker, start=fetch_start, progress=False, auto_adjust=False)
+                # Force end date to be tomorrow to ensure we capture "today" even if intraday
+                fetch_end = (pd.to_datetime(fetch_start) + pd.Timedelta(days=1)).strftime('%Y-%m-%d')
+                
+                # Check if fetch_end is in the past vs now? No, we just want [start, end)
+                # If start=today, end=tomorrow, we get today.
+                
+                new_data = yf.download(ticker, start=fetch_start, end=fetch_end, progress=False, auto_adjust=False)
                 
                 if new_data.empty:
+                    log.warning(f"yfinance returned empty data for {ticker} (start={fetch_start}, end={fetch_end})")
                     break
                     
                 # Standardize columns

@@ -269,35 +269,7 @@ class PortfolioTracker:
         log.info(f"Computing NAV for {date}...")
         
         with self._get_conn() as conn:
-            # Get Positions
-            rows = conn.execute("SELECT ticker, shares FROM portfolio_positions WHERE date=?", (date,)).fetchall()
-            positions = {r[0]: r[1] for r in rows}
-            
-            if not positions:
-                log.info("No positions. Copying previous NAV or init.")
-                self._persist_nav(date, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0) # Logic to copy prev handled inside
-                return
-
-            # Get Prices
-            tickers = list(positions.keys())
-            prices_map = get_prices(tickers, start_date=date) # Assuming start_date covers 'date'
-            
-            # Calculate Market Value
-            gross_exposure = 0.0
-            net_exposure = 0.0
-            daily_pnl = 0.0
-            
-            # Need previous Close for PnL Day?
-            # Pnl Day = sum( shares * (Close_T - Close_T-1) )
-            # We need T-1 prices.
-            
-            # Better approach:
-            # NAV = Cash + MarketValue
-            # But we don't track Cash explicitly in this MVP "Target Notional" approach?
-            # Wait, the spec says: nav = nav_prev + pnl_day - costs
-            # So we track Delta PnL.
-            
-            # Get Prev NAV
+            # 0. Get Prev NAV (Critical for fallback)
             prev_nav_row = conn.execute("SELECT nav, date FROM portfolio_nav WHERE date < ? ORDER BY date DESC LIMIT 1", (date,)).fetchone()
             if prev_nav_row:
                 prev_nav = prev_nav_row[0]
@@ -305,11 +277,26 @@ class PortfolioTracker:
             else:
                 prev_nav = float(self.get_meta("initial_nav", 10000.0))
                 prev_date = None
+
+            # 1. Get Positions
+            rows = conn.execute("SELECT ticker, shares FROM portfolio_positions WHERE date=?", (date,)).fetchall()
+            positions = {r[0]: r[1] for r in rows}
             
-            # Get Prev Prices (for PnL day)
-            # If we don't have prev prices easily, we can use:
-            # PnL = (Value_T) - (Cost_Basis_Adjusted) ? No.
-            # Let's try to get Prev Close from yfinance cache (it should be there).
+            if not positions:
+                log.info(f"No positions for {date}. Carrying forward NAV {prev_nav:.2f}.")
+                # Fix: Pass distinct arguments including costs=0.0
+                # Args: date, nav, pnl_day, pnl_cum(dummy), gross, net, turnover, costs
+                self._persist_nav(date, prev_nav, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0) 
+                return
+
+            # 2. Get Prices
+            tickers = list(positions.keys())
+            prices_map = get_prices(tickers, start_date=date) 
+            
+            # 3. Calculate Market Value
+            gross_exposure = 0.0
+            net_exposure = 0.0
+            daily_pnl = 0.0
             
             pnl_components = 0.0
             value_today = 0.0
