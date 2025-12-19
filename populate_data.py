@@ -19,7 +19,7 @@ sys.path.append(".")
 
 from newsapi_fetch import fetch_all_tickers
 from news_impact_builder import build_impact_for_all_tickers
-from market_data import load_watchlist
+from tickers import get_watchlist
 from training_dataset import build_all_datasets
 from model_training import train_all_models
 from signals import generate_all_signals
@@ -35,8 +35,7 @@ def main():
     log.info("="*70)
     
     try:
-        wl = load_watchlist()
-        tickers = wl.get("tickers", []) if isinstance(wl, dict) else wl
+        tickers = get_watchlist()
         log.info(f"Processing {len(tickers)} tickers: {', '.join(tickers)}")
     except Exception as e:
         log.error(f"Error loading watchlist: {e}")

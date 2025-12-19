@@ -146,5 +146,6 @@ def fetch_all_tickers(tickers: List[str]) -> dict:
 
 if __name__ == "__main__":
     # Test run
-    test_tickers = ['NVDA', 'AMD']
+    from tickers import get_watchlist
+    test_tickers = get_watchlist()
     fetch_all_tickers(test_tickers)

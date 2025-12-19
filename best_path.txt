@@ -1,1 +1,0 @@
-data\runs\NVDA_test_01\eab8fb3e_ema3_eps0.005_hold1_agg1_daily_wf_1999-01-01_1999-03-31_1999-04-01_1999-04-30\kpi_NVDA_CASH_wf_1999-01-01_1999-03-31_1999-04-01_1999-04-30.txt

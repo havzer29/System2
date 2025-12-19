@@ -80,7 +80,8 @@ def _fetch_single_ticker(ticker: str, start_date: str) -> pd.DataFrame:
                 
                 # Use auto_adjust=False to get both authentic Open and Adjust Close
                 # Force end date to be tomorrow to ensure we capture "today" even if intraday
-                fetch_end = (pd.to_datetime(fetch_start) + pd.Timedelta(days=1)).strftime('%Y-%m-%d')
+                # Force end date to be tomorrow to ensure we capture "today" even if intraday
+                fetch_end = (now + pd.Timedelta(days=1)).strftime('%Y-%m-%d')
                 
                 # Check if fetch_end is in the past vs now? No, we just want [start, end)
                 # If start=today, end=tomorrow, we get today.
@@ -108,10 +109,14 @@ def _fetch_single_ticker(ticker: str, start_date: str) -> pd.DataFrame:
                     new_data["date"] = pd.to_datetime(new_data.index, utc=True)
                 
                 # Keep only needed columns
-                target_cols = ["date", "open", "adj_close"]
+                target_cols = ["date", "open", "adj_close", "volume"]
                 # Fallback if adj_close missing (e.g. if auto_adjust=True was default in env)
                 if "adj_close" not in new_data.columns and "close" in new_data.columns:
                      new_data["adj_close"] = new_data["close"]
+                
+                # Check for volume
+                if "volume" not in new_data.columns:
+                    new_data["volume"] = 0.0 # Default if missing
                 
                 # Filter what we need
                 final_new = new_data[target_cols].copy()

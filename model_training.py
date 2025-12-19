@@ -13,19 +13,20 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import brier_score_loss, roc_auc_score
 
 from utils_io import ensure_outdir_and_write
-from market_data import load_watchlist
+from tickers import get_watchlist
 from calibration import fit_calibrator
 
 log = logging.getLogger(__name__)
 
 # Seuil minimal pour TRAINER un modèle (en dessous, on skippe vraiment)
-MIN_SAMPLES_FOR_TRAINING = 2
+# Seuil minimal pour TRAINER un modèle (en dessous, on skippe vraiment)
+MIN_SAMPLES_FOR_TRAINING = 200
 
 # Seuil indicatif pour considérer qu'un ticker reste en "phase early"
-EARLY_STAGE_THRESHOLD = 20
+EARLY_STAGE_THRESHOLD = 300
 
 # Seuil minimal pour calculer des métriques de validation (Brier/AUC)
-MIN_VALID_SAMPLES_FOR_METRICS = 5
+MIN_VALID_SAMPLES_FOR_METRICS = 50
 
 @dataclass
 class ModelMetadata:
@@ -46,6 +47,7 @@ class ModelMetadata:
     auc_std: Optional[float] = None
     calibration_method: Optional[str] = None
     calibration_status: Optional[str] = None
+    model_status: str = "ACTIVE" # ACTIVE or NO_MODEL
 
 def _load_dataset(ticker: str, dataset_dir: str | Path = "data/training") -> pd.DataFrame:
     dataset_dir = Path(dataset_dir)
@@ -129,9 +131,23 @@ def train_logistic_for_ticker(
     n = len(df)
     if n < MIN_SAMPLES_FOR_TRAINING:
         log.warning(
-            "Dataset trop petit pour %s (%s lignes < MIN_SAMPLES_FOR_TRAINING=%s). Ticker sauté (aucun modèle entraîné).",
+            "Dataset trop petit pour %s (%s lignes < %s). Pas de training.",
             ticker, n, MIN_SAMPLES_FOR_TRAINING,
         )
+        # Write metadata NO_MODEL
+        meta = ModelMetadata(
+            ticker=ticker, n_samples=n, n_train=0, n_valid=0,
+            start_date=df["session_date"].min().strftime("%Y-%m-%d"),
+            end_date=df["session_date"].max().strftime("%Y-%m-%d"),
+            feature_names=[], brier=None, auc=None,
+            stage="insufficient_data", model_status="NO_MODEL"
+        )
+        outdir = Path(outdir)
+        model_dir = outdir / ticker
+        def save_json(p, obj):
+            with open(p, "w") as f:
+                json.dump(asdict(obj), f, indent=2)
+        ensure_outdir_and_write(model_dir / "metadata.json", save_json, meta)
         return None
         
     feature_cols = [c for c in df.columns if c.startswith("count_") or c.startswith("score_")]
@@ -328,8 +344,7 @@ def train_all_models(
 ) -> dict:
     
     try:
-        wl = load_watchlist(watchlist_path)
-        tickers = wl.get("tickers", []) if isinstance(wl, dict) else wl
+        tickers = get_watchlist()
     except Exception as e:
         log.error(f"Erreur chargement watchlist: {e}")
         return {'success': [], 'failed': []}

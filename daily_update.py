@@ -6,7 +6,7 @@ from pathlib import Path
 
 from newsapi_fetch import fetch_all_tickers
 from news_impact_builder import build_impact_for_all_tickers
-from market_data import update_all_prices, load_watchlist
+from market_data import update_all_prices
 from signal_generator import generate_kpi_for_ticker, run_ticker_inference
 from monitoring import append_monitoring_snapshot
 
@@ -14,14 +14,9 @@ from monitoring import append_monitoring_snapshot
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 log = logging.getLogger(__name__)
 
-def get_tickers():
-    try:
-        wl = load_watchlist("watchlist.yaml")
-        return wl.get("tickers", [])
-    except Exception:
-        return ['NVDA', 'AMD', 'INTC', 'MSFT', 'GOOGL', 'TSM', 'AVGO', 'META']
+from tickers import get_watchlist
 
-TICKERS = get_tickers()
+TICKERS = get_watchlist()
 
 def main():
     log.info("="*70)

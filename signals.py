@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Dict, Any, List
 
 from utils_io import ensure_outdir_and_write
-from market_data import load_watchlist
+from tickers import get_watchlist
 from training_dataset import _load_dataset
 from calibration import apply_calibration, CalibrationMethod
 
@@ -126,8 +126,7 @@ def generate_all_signals(
     
     stats = {'success': [], 'failed': []}
     try:
-        wl = load_watchlist(watchlist_path)
-        tickers = wl.get("tickers", []) if isinstance(wl, dict) else wl
+        tickers = get_watchlist()
     except Exception:
         return stats
 

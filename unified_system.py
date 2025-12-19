@@ -17,10 +17,18 @@ from pathlib import Path
 from typing import Callable, Any
 from urllib.parse import urlparse
 from datetime import datetime
-from market_data import load_watchlist, get_data_status
+from market_data import get_data_status
+from tickers import get_watchlist
 from news_storage import fetch_articles
 from news_impact_builder import build_impact_for_ticker
 from signal_generator import run_ticker_inference, run_system_inference
+from portfolio_performance import (
+    portfolio_update_on_server_start,
+    load_nav_history,
+    load_positions_current,
+    PORTFOLIO_DIR
+)
+from tickers import get_watchlist
 
 # --- EMBEDDED WEB ASSETS ---
 
@@ -39,7 +47,8 @@ INDEX_HTML = """<!DOCTYPE html>
             <div class="logo">ATOMIC <span class="orange">TERMINAL</span> // AI-DC </div>
             <div class="status">
                 SYSTEM: <span class="green">ONLINE</span> | LATENCY: 12ms | <span id="clock"></span>
-                <button id="perf-button" class="action-btn" onclick="showPortfolioPerf()">PORTFOLIO PERF</button>
+                SYSTEM: <span class="green">ONLINE</span> | LATENCY: 12ms | <span id="clock"></span>
+                <button id="perf-button" class="action-btn" onclick="showRealPortfolioPerf()">PERFORMANCE</button>
                 <button id="retrain-button" class="action-btn">RETRAIN MODELS</button>
                 <span id="retrain-status" class="status-text"></span>
             </div>
@@ -178,6 +187,7 @@ INDEX_HTML = """<!DOCTYPE html>
                  <div class="panel-header">
                     PORTFOLIO PERFORMANCE (REAL MONEY)
                     <span id="pp-status-bar" class="pp-status-bar">DB: -- | Last Fill: -- | Last NAV: --</span>
+                    <button class="action-btn" onclick="rebalancePortfolio()" style="margin-right: 10px; background-color: #d9534f; color: white;">[REBALANCE NOW]</button>
                     <button class="close-btn" onclick="closeDetail()">[← BACK TO DASHBOARD]</button>
                 </div>
 
@@ -235,7 +245,7 @@ INDEX_HTML = """<!DOCTYPE html>
                          <div class="chart-header" style="margin:5px; border:none;"><h3>POSITIONS (LATEST)</h3></div>
                          <div class="pp-table-scroll">
                              <table id="pp-positions-table" class="kpi-table" style="padding: 5px;">
-                                 <thead><th>TICKER</th><th style="text-align:right;">SHARES</th><th style="text-align:right;">VAL</th><th style="text-align:right;">AVG PX</th></thead>
+                                 <thead><th>TICKER</th><th style="text-align:right;">QTY</th><th style="text-align:right;">VAL</th><th style="text-align:right;">ENTRY</th><th style="text-align:right;">LAST</th><th style="text-align:right;">PNL $</th><th style="text-align:right;">PNL %</th></thead>
                                  <tbody></tbody>
                              </table>
                          </div>
@@ -831,11 +841,12 @@ updateClock();
 
 async function fetchInference() {
     try {
-        const response = await fetch('/api/inference');
+        // UNIFICATION: Use /api/leaderboard to ensure consistency with table
+        const response = await fetch('/api/leaderboard');
         const data = await response.json();
         renderGrid(data);
     } catch (error) {
-        console.error('Error fetching inference:', error);
+        console.error('Error fetching inference (grid):', error);
     }
 }
 
@@ -1487,7 +1498,74 @@ loadPortfolio();
 setInterval(fetchInference, 30000);
 setInterval(fetchNews, 60000);
 setInterval(fetchLeaderboard, 60000);
-setInterval(loadPortfolio, 60000);
+setInterval(fetchLeaderboard, 60000);
+// setInterval(loadPortfolio, 60000); // Deprecated legacy portfolio load.
+
+// P1.0: Performance UI Logic
+function showRealPortfolioPerf() {
+    document.getElementById('main-dashboard').classList.add('hidden');
+    document.getElementById('company-detail').classList.add('hidden');
+    document.getElementById('portfolio-perf-view').classList.remove('hidden');
+    loadRealPortfolioPerf();
+}
+
+async function loadRealPortfolioPerf() {
+    try {
+        const [sumRes, navRes, posRes] = await Promise.all([
+             fetch('/api/performance/summary'),
+             fetch('/api/performance/nav'),
+             fetch('/api/performance/positions')
+        ]);
+        
+        const summary = await sumRes.json();
+        const navData = await navRes.json();
+        const posData = await posRes.json();
+        
+        // Render Summary
+        document.getElementById('pp-nav').innerText = '$' + safeMetric(summary.nav_current, 0);
+        document.getElementById('pp-perf').innerText = safeMetric(summary.cum_pnl_pct * 100, 2) + '%';
+        document.getElementById('pp-mdd').innerText = safeMetric(summary.drawdown * 100, 2) + '%';
+        // document.getElementById('pp-vol').innerText = ... (requires computation)
+        
+        document.getElementById('pp-status-bar').innerText = `Last Update: ${summary.last_update_date || 'N/A'} | Positions: ${summary.n_positions}`;
+        
+        // Render Charts
+        if (navData.series && navData.series.length > 0) {
+             const dates = navData.series.map(d => d.date);
+             const navs = navData.series.map(d => d.nav);
+             const dds = navData.series.map(d => d.drawdown * 100);
+             
+             renderChart('navChart', dates, navs, 'NAV ($)', 'rgb(0, 255, 0)', 'start', false);
+             renderChart('ddChart', dates, dds, 'Drawdown (%)', 'rgb(255, 0, 0)', true, true);
+        }
+        
+        // Render Positions
+        const tbody = document.querySelector('#pp-positions-table tbody');
+        tbody.innerHTML = '';
+        if (posData.positions && posData.positions.length > 0) {
+             posData.positions.forEach(p => {
+                 const tr = document.createElement('tr');
+                 let pnlClass = p.pnl >= 0 ? 'green' : 'red';
+                 
+                 tr.innerHTML = `
+                    <td>${p.ticker}</td>
+                    <td style="text-align:right;">${safeMetric(p.qty, 2)}</td>
+                    <td style="text-align:right;">$${safeMetric(p.market_value, 0)}</td>
+                    <td style="text-align:right;">${safeMetric(p.entry_price, 2)}</td>
+                    <td style="text-align:right; color:var(--text-secondary);">${safeMetric(p.last_price, 2)}</td>
+                    <td style="text-align:right;" class="${pnlClass}">$${safeMetric(p.pnl, 0)}</td>
+                    <td style="text-align:right;" class="${pnlClass}">${safeMetric(p.pnl_pct * 100, 1)}%</td>
+                 `;
+                 tbody.appendChild(tr);
+             });
+        } else {
+             tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No active positions.</td></tr>';
+        }
+        
+    } catch(e) {
+        console.error("Error loading real perf:", e);
+    }
+}
 
 function showPortfolioPerf() {
     document.getElementById('main-dashboard').classList.add('hidden');
@@ -1665,6 +1743,34 @@ function renderChart(canvasId, labels, data, label, color, fill, isPct) {
     
     if (canvasId === 'navChart') navChartInstance = chart;
     if (canvasId === 'ddChart') ddChartInstance = chart;
+}
+
+async function rebalancePortfolio() {
+    if (!confirm("Confirm REBALANCE? This will reset positions to current signals and append a new NAV entry locally.")) return;
+
+    try {
+        const btn = document.querySelector('button[onclick="rebalancePortfolio()"]');
+        if(btn) btn.disabled = true;
+        
+        const resp = await fetch('/api/performance/rebalance', {
+            method: 'POST',
+            body: JSON.stringify({ "capital": null }) // Use current NAV
+        });
+        
+        const res = await resp.json();
+        
+        if (res.status === 'OK' || res.status === 'WARNING') {
+            alert("Rebalance Complete!\\n" + (res.warnings.length ? "Warnings: " + res.warnings.join('\\n') : "No warnings."));
+            loadRealPortfolioPerf(); // Refresh UI
+        } else {
+            alert("Rebalance Failed: " + res.message);
+        }
+    } catch(e) {
+        alert("Error during rebalance: " + e);
+    } finally {
+        const btn = document.querySelector('button[onclick="rebalancePortfolio()"]');
+        if(btn) btn.disabled = false;
+    }
 }
 
 """
@@ -2168,9 +2274,29 @@ def _run_retrain_pipeline():
     except Exception:
         logging.exception("Erreur lors du lancement du retrain pipeline.")
 
+import yaml
+
+def get_active_tickers() -> list[str]:
+    """
+    Single Source of Truth for Active Tickers.
+    Delegates to tickers.py
+    """
+    return get_watchlist()
+
 # --- SERVER LOGIC ---
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    def _send_json(self, data):
+        try:
+            payload = json.dumps(data).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+        except Exception as e:
+            logging.error(f"Error sending JSON: {e}")
+
     def do_GET(self):
         parsed_path = urlparse(self.path)
         
@@ -2184,11 +2310,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_header('Content-type', 'application/json')
             self.end_headers()
             # Use dynamic watchlist instead of hardcoded list
-            try:
-                wl = load_watchlist()
-                tickers = wl.get("tickers", []) if isinstance(wl, dict) else wl
-            except:
-                tickers = ['NVDA', 'AMD', 'INTC', 'MSFT', 'GOOGL', 'TSM', 'AVGO', 'META']
+            # Use dynamic watchlist instead of hardcoded list
+            tickers = get_active_tickers()
             
             data = run_system_inference(tickers)
             self.wfile.write(json.dumps(data).encode())
@@ -2229,8 +2352,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         elif parsed_path.path == '/api/leaderboard':
             # v2.2: Leaderboard Endpoint
             try:
-                wl = load_watchlist()
-                tickers = wl.get("tickers", []) if isinstance(wl, dict) else wl
+                # UNIFICATION: Use Single Source of Truth
+                tickers = get_active_tickers()
                 leaderboard = []
                 
                 df_kpi = load_per_ticker_kpi()
@@ -2238,6 +2361,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 # Load monitoring for drift
                 from monitoring import load_monitoring_history, compute_drift_flags
                 history = load_monitoring_history()
+                from portfolio_performance import load_positions_current, load_nav_history, get_latest_price, build_positions_from_signals, save_positions_current, append_nav_row, mark_to_market, rebalance_portfolio, validate_portfolio_state
+                    
                 drift_flags = compute_drift_flags(history)
                 
                 for t in tickers:
@@ -2270,6 +2395,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     # Data Status
                     ds = get_data_status(t)
                     
+                    # Ensure we add the row even if data is missing
                     leaderboard.append({
                         "ticker": t,
                         "name": t, # Simplification
@@ -2304,9 +2430,32 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             try:
                 snapshot = load_latest_portfolio_snapshot()
                 if snapshot is None:
-                    resp = {"error": "no_portfolio_snapshot"}
-                else:
-                    resp = snapshot
+                    # Create empty structure
+                    snapshot = {"tickers": {}}
+                
+                # UNIFICATION: Ensure all active tickers are present
+                active_tickers = get_active_tickers()
+                tickers_map = snapshot.get("tickers", {})
+                
+                # We need to make sure 'tickers' is a dict active_ticker -> info
+                # If existing Snapshot logic returns list, we convert. 
+                # Assuming standard dictionary structure from previous code.
+                
+                for t in active_tickers:
+                    if t not in tickers_map:
+                        tickers_map[t] = {
+                            "signal": "NEUTRAL",
+                            "weight": 0.0,
+                            "confidence": 0.0,
+                            "reason": "No Signal/Position"
+                        }
+                
+                snapshot["tickers"] = tickers_map
+                
+                # Recalc Active Positions count just in case
+                # (Optional, purely UI metric)
+                
+                resp = snapshot
                 payload = json.dumps(resp).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
@@ -2317,142 +2466,120 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 logging.error(f"Error in /api/portfolio: {e}")
                 self.send_error(500, str(e))
 
-        elif parsed_path.path.startswith('/api/portfolio/'):
-            # New Endpoints
-            from portfolio_tracker import PortfolioTracker
-            pt = PortfolioTracker()
+
+        
+        elif parsed_path.path == '/api/tickers':
+            # NEW: Single Source of Truth Endpoint
+            tickers = get_active_tickers()
+            resp = {
+                "tickers": tickers,
+                "count": len(tickers),
+                "source": "config/watchlist.yaml"
+            }
+            self._send_json(resp)
+            return
             
-            try:
-                sub = parsed_path.path.split('/')[-1]
+
+        elif parsed_path.path == '/api/performance/summary':
+            # P1.0: Real Performance Summary
+            nav_hist = load_nav_history()
+            pos_cur = load_positions_current()
+            
+            # P1.1 Audit Check
+            nav_row = {}
+            warnings = []
+            if not nav_hist.empty:
+                last_row = nav_hist.iloc[-1].to_dict()
+                # Run audit on-the-fly for the summary
+                warnings = validate_portfolio_state(last_row, pd.read_csv(PORTFOLIO_DIR / "positions_mark.csv") if (PORTFOLIO_DIR / "positions_mark.csv").exists() else pd.DataFrame())
+            
+            summary = {
+                "nav_current": 1000000.0,
+                "cum_pnl": 0.0,
+                "cum_pnl_pct": 0.0,
+                "drawdown": 0.0,
+                "gross_exposure": 0.0,
+                "net_exposure": 0.0,
+                "n_positions": 0,
+                "last_update_date": None,
+                "warnings": warnings,
+                "audit_status": "OK" if not warnings else "WARNING"
+            }
+            
+            if not nav_hist.empty:
+                last = nav_hist.iloc[-1]
+                summary.update({
+                    "nav_current": float(last["nav"]),
+                    "cum_pnl": float(last["cum_pnl"]),
+                    "cum_pnl_pct": float(last["cum_pnl"]) / (float(last["nav"]) - float(last["cum_pnl"])), # approx
+                    "drawdown": float(last["drawdown"]),
+                    "gross_exposure": float(last["gross_exposure"]),
+                    "net_exposure": float(last["net_exposure"]),
+                    "n_positions": int(last["n_positions"]),
+                    "last_update_date": str(last["date"])
+                })
+            
+            self._send_json(summary)
+            return
+
+        elif parsed_path.path.startswith('/api/performance/nav'):
+            # P1.0: NAV History Series
+            nav_hist = load_nav_history()
+            if nav_hist.empty:
+                 self._send_json({"series": []})
+                 return
+            
+            # Filter by range if needed (todo)
+            # Normalize for chart
+            # date, nav, drawdown
+            series = nav_hist[["date", "nav", "drawdown"]].to_dict(orient="records")
+            self._send_json({"series": series})
+            return
+
+        elif parsed_path.path == '/api/performance/positions':
+             # P1.0: Detailed Mark-to-Market Positions
+             # We should load 'positions_mark.csv' which contains computed PnL
+             mark_path = PORTFOLIO_DIR / "positions_mark.csv"
+             result = []
+             if mark_path.exists():
+                 try:
+                     df = pd.read_csv(mark_path)
+                     result = df.to_dict(orient="records")
+                 except Exception:
+                     pass
+             self._send_json({"positions": result})
+             return 
+
+                    
+        elif parsed_path.path == '/api/debug/ticker_coverage':
+            # Diagnostic Endpoint
+            active = get_active_tickers()
+            
+            # Check Leaderboard
+            lb_path = Path("data/leaderboard.csv")
+            lb_tickers = []
+            if lb_path.exists():
+                lb_tickers = pd.read_csv(lb_path)['ticker'].tolist()
+            
+            # Check Snapshot
+            snap = load_latest_portfolio_snapshot()
+            snap_tickers = list(snap.get("tickers", {}).keys()) if snap else []
+            
+            # Coverage Report
+            report = []
+            for t in active:
+                report.append({
+                    "ticker": t,
+                    "in_leaderboard": t in lb_tickers,
+                    "in_snapshot": t in snap_tickers, # Native snapshot, before our API patch
+                    "status": "OK" if (t in lb_tickers) else "MISSING_DATA"
+                })
                 
-                if sub.startswith("nav"):
-                    # /api/portfolio/nav
-                    with pt._get_conn() as conn:
-                        rows = conn.execute("SELECT date, nav, pnl_day, pnl_cum, costs FROM portfolio_nav ORDER BY date ASC").fetchall()
-                        
-                    series = []
-                    prev_peak = -999999
-                    
-                    # Calc Drawdown on the fly or stored?
-                    # Storage schema doesn't have DD, let's calc.
-                    costs_cum = 0.0
-                    
-                    for r in rows:
-                        d = r[0] # date
-                        nav = r[1]
-                        costs_cum += r[4]
-                        
-                        if nav > prev_peak: prev_peak = nav
-                        dd = (nav / prev_peak - 1.0) if prev_peak > 0 else 0.0
-                        
-                        series.append({
-                            "date": d,
-                            "nav": nav,
-                            "pnl_day": r[2],
-                            "drawdown": dd
-                        })
-                        
-                    # Stats
-                    kpis = {}
-                    if series:
-                        last = series[-1]
-                        first = series[0]
-                        
-                        perf_cum = (last["nav"] / 10000.0) - 1.0 # Assuming 10k start? Or use first["nav"]?
-                        # Better to read initial_nav from meta
-                        init_nav = float(pt.get_meta('initial_nav', 10000.0))
-                        perf_cum = (last["nav"] / init_nav) - 1.0
-                        
-                        dds = [s["drawdown"] for s in series]
-                        max_dd = min(dds) if dds else 0.0
-                        
-                        # Sharpe approx (daily mean / daily std) * sqrt(252)
-                        pnls = [s["pnl_day"]/init_nav for s in series] # approx returns
-                        import numpy as np
-                        if len(pnls) > 1:
-                            mu = np.mean(pnls)
-                            sig = np.std(pnls)
-                            sharpe = (mu/sig * np.sqrt(252)) if sig > 0 else 0.0
-                            vol = sig * np.sqrt(252)
-                        else:
-                            sharpe = 0.0
-                            vol = 0.0
-                            
-                        kpis = {
-                            "perf_cum": perf_cum,
-                            "max_dd": max_dd,
-                            "sharpe_simple": sharpe,
-                            "vol": vol,
-                            "costs_cum": costs_cum,
-                            "nav_last": last["nav"]
-                        }
-                        
-                    resp = {"series": series, "kpis": kpis}
-                    
-                elif sub.startswith("positions"):
-                    # /api/portfolio/positions
-                    from yfinance_prices import get_latest_price
-                    # Get latest positions
-                    # Find last date
-                    with pt._get_conn() as conn:
-                        last_date_row = conn.execute("SELECT MAX(date) FROM portfolio_positions").fetchone()
-                        
-                    positions_list = []
-                    if last_date_row and last_date_row[0]:
-                        last_date = last_date_row[0]
-                        with pt._get_conn() as conn:
-                             rows = conn.execute("SELECT ticker, shares, avg_price FROM portfolio_positions WHERE date=?", (last_date,)).fetchall()
-                        
-                        for r in rows:
-                            ticker = r[0]
-                            shares = r[1]
-                            avg_px = r[2]
-                            
-                            # Get current price
-                            last_close = get_latest_price(ticker) or avg_px
-                            mkt_val = shares * last_close
-                            
-                            positions_list.append({
-                                "ticker": ticker,
-                                "shares": shares,
-                                "avg_price": avg_px,
-                                "last_adj_close": last_close,
-                                "market_value": mkt_val,
-                                "side": "LONG" if shares > 0 else "SHORT"
-                            })
-                            
-                    resp = {"positions": positions_list, "date": last_date_row[0] if last_date_row else None}
-                    
-                elif sub.startswith("orders"):
-                    # /api/portfolio/orders
-                    with pt._get_conn() as conn:
-                        rows = conn.execute("SELECT ts_utc, ticker, side, notional_usd, exec_price, exec_date, status FROM portfolio_orders ORDER BY ts_utc DESC LIMIT 50").fetchall()
-                    
-                    orders_list = []
-                    for r in rows:
-                        orders_list.append({
-                            "date": r[0].split('T')[0], # just date part
-                            "ticker": r[1],
-                            "side": r[2],
-                            "notional": r[3],
-                            "exec_price": r[4],
-                            "status": r[6]
-                        })
-                    resp = {"orders": orders_list}
-                    
-                else:
-                    resp = {"error": "unknown endpoint"}
+            self._send_json({"coverage": report, "total_active": len(active)})
+            
+            return
 
-                payload = json.dumps(resp).encode("utf-8")
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(payload)))
-                self.end_headers()
-                self.wfile.write(payload)
 
-            except Exception as e:
-                logging.error(f"Error in /api/portfolio/*: {e}")
-                self.send_error(500, str(e))
             
         else:
             self.send_error(404, "File not found")
@@ -2460,7 +2587,25 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
         parsed_path = urlparse(self.path)
         
-        if parsed_path.path == '/api/retrain':
+        if parsed_path.path == '/api/performance/rebalance':
+             # P1.1: Controlled Rebalance
+             try:
+                 content_len = int(self.headers.get('Content-Length', 0))
+                 post_body = self.rfile.read(content_len)
+                 data = json.loads(post_body) if content_len > 0 else {}
+                 
+                 capital = data.get("capital")
+                 
+                 # P1.1: Execute Rebalance
+                 result = rebalance_portfolio(capital=capital)
+                 
+                 self._send_json(result)
+                 
+             except Exception as e:
+                 logging.error(f"Rebalance failed: {e}")
+                 self._send_json({"status": "ERROR", "message": str(e)})
+
+        elif parsed_path.path == '/api/retrain':
             # Démarre le retrain en tâche de fond
             thread = Thread(target=_run_retrain_pipeline, daemon=True)
             thread.start()
@@ -2482,11 +2627,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         
         news_items = []
         # Use dynamic watchlist
-        try:
-            wl = load_watchlist()
-            tickers = wl.get("tickers", []) if isinstance(wl, dict) else wl
-        except:
-            tickers = ['NVDA', 'AMD', 'INTC', 'MSFT', 'GOOGL', 'TSM', 'AVGO', 'META']
+        tickers = get_active_tickers()
         
         # Fetch directly from DB
         for t in tickers:
@@ -2562,6 +2703,13 @@ def main():
             print("   3. Train models")
             print("   4. Generate signals\n")
             print("Starting server anyway (limited functionality)...\n")
+        
+        # P1.0: Update Portfolio at Startup
+        try:
+            portfolio_update_on_server_start()
+        except Exception as e:
+            print(f"⚠️  Portfolio update at startup failed: {e}")
+
         run_server(args.port)
 
 if __name__ == "__main__":

@@ -13,26 +13,7 @@ from utils_io import ensure_outdir_and_write
 log = logging.getLogger(__name__)
 
 
-def load_watchlist(path: str | Path = "watchlist.yaml") -> Dict[str, Any]:
-    """
-    Charge la watchlist YAML.
-
-    Structure attendue :
-    tickers: [NVDA, AMD, ...]
-    start: "2017-01-01"
-    benchmark: "QQQ"   # optionnel
-    training:
-      window_years: 2
-    """
-    p = Path(path)
-    if not p.exists():
-        raise FileNotFoundError(f"watchlist.yaml introuvable à {p.resolve()}")
-    with p.open("r", encoding="utf-8") as f:
-        data = yaml.safe_load(f) or {}
-    tickers = data.get("tickers", [])
-    if not tickers:
-        raise ValueError("watchlist.yaml doit contenir une clé 'tickers' non vide.")
-    return data
+from tickers import get_watchlist, get_watchlist_path
 
 
 def update_prices_for_ticker(
@@ -62,18 +43,24 @@ def update_prices_for_ticker(
 
 
 def update_all_prices(
-    watchlist_path: str | Path = "watchlist.yaml",
+    watchlist_path: str | Path = None,
     price_source: str = "stooq",
     outdir: str | Path = "data/prices",
 ) -> None:
     """
-    Met à jour les prix pour tous les tickers de la watchlist.
-    Pour l’instant, on re-télécharge l’historique complet à partir de 'start'
-    à chaque run (simple et robuste).
+    Met à jour les prix pour tous les tickers de la watchlist (via tickers.py).
     """
-    wl = load_watchlist(watchlist_path)
-    tickers: List[str] = wl.get("tickers", [])
-    start: str = wl.get("start", "2017-01-01")
+    tickers = get_watchlist()
+    
+    # Get start date from config
+    start = "2017-01-01"
+    try:
+        path = get_watchlist_path()
+        with open(path, 'r', encoding='utf-8') as f:
+             data = yaml.safe_load(f) or {}
+        start = data.get("start", "2017-01-01")
+    except Exception as e:
+        log.warning(f"Could not read start date, using default: {e}")
 
     for t in tickers:
         try:

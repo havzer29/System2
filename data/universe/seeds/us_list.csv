@@ -1,0 +1,208 @@
+symbol,name,exchange
+AAPL,Apple Inc.,NASDAQ
+NVDA,NVIDIA Corporation,NASDAQ
+MSFT,Microsoft Corporation,NASDAQ
+AMZN,Amazon.com Inc.,NASDAQ
+GOOGL,Alphabet Inc.,NASDAQ
+META,Meta Platforms Inc.,NASDAQ
+TSLA,Tesla Inc.,NASDAQ
+AVGO,Broadcom Inc.,NASDAQ
+AMD,Advanced Micro Devices Inc.,NASDAQ
+TSM,Taiwan Semiconductor Manufacturing Company Ltd.,NYSE
+INTC,Intel Corporation,NASDAQ
+SPY,SPDR S&P 500 ETF Trust,NYSEARCA
+QQQ,Invesco QQQ Trust,NASDAQ
+IWM,iShares Russell 2000 ETF,NYSEARCA
+JPM,JPMorgan Chase & Co.,NYSE
+V,Visa Inc.,NYSE
+JNJ,Johnson & Johnson,NYSE
+WMT,Walmart Inc.,NYSE
+PG,Procter & Gamble Company,NYSE
+XOM,Exxon Mobil Corporation,NYSE
+BAC,Bank of America Corporation,NYSE
+MA,Mastercard Incorporated,NYSE
+HD,The Home Depot Inc.,NYSE
+CVX,Chevron Corporation,NYSE
+PEP,PepsiCo Inc.,NASDAQ
+KO,The Coca-Cola Company,NYSE
+COST,Costco Wholesale Corporation,NASDAQ
+ABBV,AbbVie Inc.,NYSE
+MRK,Merck & Co. Inc.,NYSE
+AVGO,Broadcom Inc.,NASDAQ
+ADBE,Adobe Inc.,NASDAQ
+CRM,Salesforce Inc.,NYSE
+NFLX,Netflix Inc.,NASDAQ
+DIS,The Walt Disney Company,NYSE
+MCD,McDonald's Corporation,NYSE
+CSCO,Cisco Systems Inc.,NASDAQ
+TMUS,T-Mobile US Inc.,NASDAQ
+VZ,Verizon Communications Inc.,NYSE
+CMCSA,Comcast Corporation,NASDAQ
+CMG,Chipotle Mexican Grill Inc.,NYSE
+TXN,Texas Instruments Incorporated,NASDAQ
+INTU,Intuit Inc.,NASDAQ
+AMGN,Amgen Inc.,NASDAQ
+PFE,Pfizer Inc.,NYSE
+UNH,UnitedHealth Group Incorporated,NYSE
+LIN,Linde plc,NASDAQ
+PM,Philip Morris International Inc.,NYSE
+IBM,International Business Machines Corporation,NYSE
+HON,Honeywell International Inc.,NASDAQ
+GE,General Electric Company,NYSE
+NOW,ServiceNow Inc.,NYSE
+CAT,Caterpillar Inc.,NYSE
+UBER,Uber Technologies Inc.,NYSE
+SBUX,Starbucks Corporation,NASDAQ
+GS,The Goldman Sachs Group Inc.,NYSE
+MS,Morgan Stanley,NYSE
+C,Citigroup Inc.,NYSE
+BLK,BlackRock Inc.,NYSE
+T,AT&T Inc.,NYSE
+LOW,Lowe's Companies Inc.,NYSE
+BKNG,Booking Holdings Inc.,NASDAQ
+TJX,The TJX Companies Inc.,NYSE
+LRCX,Lam Research Corporation,NASDAQ
+MU,Micron Technology Inc.,NASDAQ
+GILD,Gilead Sciences Inc.,NASDAQ
+SYK,Stryker Corporation,NYSE
+ISRG,Intuitive Surgical Inc.,NASDAQ
+MDLZ,Mondelez International Inc.,NASDAQ
+MO,Altria Group Inc.,NYSE
+REGN,Regeneron Pharmaceuticals Inc.,NASDAQ
+VRTX,Vertex Pharmaceuticals Incorporated,NASDAQ
+SO,The Southern Company,NYSE
+DUK,Duke Energy Corporation,NYSE
+SLB,Schlumberger Limited,NYSE
+EOG,EOG Resources Inc.,NYSE
+COP,ConocoPhillips,NYSE
+O,Realty Income Corporation,NYSE
+PLD,Prologis Inc.,NYSE
+AMT,American Tower Corporation,NYSE
+CCI,Crown Castle Inc.,NYSE
+DLR,Digital Realty Trust Inc.,NYSE
+PSA,Public Storage,NYSE
+SPG,Simon Property Group Inc.,NYSE
+WELL,Welltower Inc.,NYSE
+NKE,NIKE Inc.,NYSE
+LULU,Lululemon Athletica Inc.,NASDAQ
+TGT,Target Corporation,NYSE
+DE,Deere & Company,NYSE
+BA,The Boeing Company,NYSE
+LMT,Lockheed Martin Corporation,NYSE
+RTX,RTX Corporation,NYSE
+GD,General Dynamics Corporation,NYSE
+NOC,Northrop Grumman Corporation,NYSE
+FDX,FedEx Corporation,NYSE
+UPS,United Parcel Service Inc.,NYSE
+GM,General Motors Company,NYSE
+F,Ford Motor Company,NYSE
+TSN,Tyson Foods Inc.,NYSE
+KR,The Kroger Co.,NYSE
+HPE,Hewlett Packard Enterprise Company,NYSE
+HPQ,HP Inc.,NYSE
+DELL,Dell Technologies Inc.,NYSE
+ORCL,Oracle Corporation,NYSE
+SAP,SAP SE,NYSE
+ACN,Accenture plc,NYSE
+SNOW,Snowflake Inc.,NYSE
+PLTR,Palantir Technologies Inc.,NYSE
+NET,Cloudflare Inc.,NYSE
+CRWD,CrowdStrike Holdings Inc.,NASDAQ
+PANW,Palo Alto Networks Inc.,NASDAQ
+FTNT,Fortinet Inc.,NASDAQ
+ZS,Zscaler Inc.,NASDAQ
+DDOG,Datadog Inc.,NASDAQ
+MDB,MongoDB Inc.,NASDAQ
+SQ,Block Inc.,NYSE
+PYPL,PayPal Holdings Inc.,NASDAQ
+COIN,Coinbase Global Inc.,NASDAQ
+HOOD,Robinhood Markets Inc.,NASDAQ
+SHOP,Shopify Inc.,NYSE
+SE,Sea Limited,NYSE
+BABA,Alibaba Group Holding Limited,NYSE
+JD,JD.com Inc.,NASDAQ
+PDD,PDD Holdings Inc.,NASDAQ
+BIDU,Baidu Inc.,NASDAQ
+TCEHY,Tencent Holdings Limited,OTC
+NIO,NIO Inc.,NYSE
+XPEV,XPeng Inc.,NYSE
+LI,Li Auto Inc.,NASDAQ
+RIVN,Rivian Automotive Inc.,NASDAQ
+LCID,Lucid Group Inc.,NASDAQ
+MAR,Marriott International Inc.,NASDAQ
+HLT,Hilton Worldwide Holdings Inc.,NYSE
+ABNB,Airbnb Inc.,NASDAQ
+BK,The Bank of New York Mellon Corporation,NYSE
+STT,State Street Corporation,NYSE
+USB,U.S. Bancorp,NYSE
+PNC,The PNC Financial Services Group Inc.,NYSE
+TFC,Truist Financial Corporation,NYSE
+SCHW,The Charles Schwab Corporation,NYSE
+MMC,Marsh & McLennan Companies Inc.,NYSE
+AON,Aon plc,NYSE
+CB,Chubb Limited,NYSE
+PGR,The Progressive Corporation,NYSE
+ALL,The Allstate Corporation,NYSE
+TRV,The Travelers Companies Inc.,NYSE
+AFL,Aflac Incorporated,NYSE
+MET,MetLife Inc.,NYSE
+PRU,Prudential Financial Inc.,NYSE
+HIG,The Hartford Financial Services Group Inc.,NYSE
+K,Kellanova,NYSE
+GIS,General Mills Inc.,NYSE
+KHC,The Kraft Heinz Company,NASDAQ
+HRL,Hormel Foods Corporation,NYSE
+MKC,McCormick & Company Incorporated,NYSE
+CL,Colgate-Palmolive Company,NYSE
+KMB,Kimberly-Clark Corporation,NYSE
+EL,The Estee Lauder Companies Inc.,NYSE
+STZ,Constellation Brands Inc.,NYSE
+BF.B,Brown-Forman Corporation,NYSE
+TAP,Molson Coors Beverage Company,NYSE
+MNST,Monster Beverage Corporation,NASDAQ
+CELH,Celsius Holdings Inc.,NASDAQ
+ENPH,Enphase Energy Inc.,NASDAQ
+FSLR,First Solar Inc.,NASDAQ
+SEDG,SolarEdge Technologies Inc.,NASDAQ
+NEE,NextEra Energy Inc.,NYSE
+AEP,American Electric Power Company Inc.,NASDAQ
+D,Dominion Energy Inc.,NYSE
+EXC,Exelon Corporation,NASDAQ
+XEL,Xcel Energy Inc.,NASDAQ
+ED,Consolidated Edison Inc.,NYSE
+PEG,Public Service Enterprise Group Incorporated,NYSE
+WEC,WEC Energy Group Inc.,NYSE
+ES,Eversource Energy,NYSE
+EIX,Edison International,NYSE
+ETR,Entergy Corporation,NYSE
+DTE,DTE Energy Company,NYSE
+CMS,CMS Energy Corporation,NYSE
+FE,FirstEnergy Corp.,NYSE
+PPL,PPL Corporation,NYSE
+AEE,Ameren Corporation,NYSE
+CNP,CenterPoint Energy Inc.,NYSE
+SRE,Sempra,NYSE
+ATO,Atmos Energy Corporation,NYSE
+NI,NiSource Inc.,NYSE
+LNT,Alliant Energy Corporation,NASDAQ
+EVRG,Evergy Inc.,NASDAQ
+NRG,NRG Energy Inc.,NYSE
+VST,Vistra Corp.,NYSE
+CEG,Constellation Energy Corporation,NASDAQ
+AES,The AES Corporation,NYSE
+GME,GameStop Corp.,NYSE
+AMC,AMC Entertainment Holdings Inc.,NYSE
+BB,BlackBerry Limited,NYSE
+NOK,Nokia Oyj,NYSE
+KOSS,Koss Corporation,NASDAQ
+EXPR,Express Inc.,OTC
+BBBY,Bed Bath & Beyond Inc.,OTC
+WISH,ContextLogic Inc.,NASDAQ
+CLOV,Clover Health Investments Corp.,NASDAQ
+SOFI,SoFi Technologies Inc.,NASDAQ
+OPEN,Opendoor Technologies Inc.,NASDAQ
+DKNG,DraftKings Inc.,NASDAQ
+PENN,PENN Entertainment Inc.,NASDAQ
+CHWY,Chewy Inc.,NYSE
+GME,GameStop Corp.,NYSE
+AMC,AMC Entertainment Holdings Inc.,NYSE

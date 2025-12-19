@@ -1,0 +1,52 @@
+ticker,name,category,priority,source_tag,enabled
+NVDA,NVIDIA,Chips,Core,manual_curated,true
+AMD,Advanced Micro Devices,Chips,Core,manual_curated,true
+MSFT,Microsoft,Hyperscaler,Core,manual_curated,true
+GOOGL,Note:Alphabet,Hyperscaler,Core,manual_curated,true
+AVGO,Broadcom,Chips/Networking,Core,manual_curated,true
+TSM,TSMC,Chips,Core,manual_curated,true
+META,Meta Platforms,Hyperscaler,Core,manual_curated,true
+AMZN,Amazon,Hyperscaler,Core,manual_curated,true
+ORCL,Oracle,Cloud,Core,manual_curated,true
+ANET,Arista Networks,Networking,Core,manual_curated,true
+SMCI,Super Micro Computer,Servers,Liquid,manual_curated,true
+DELL,Dell Technologies,Servers,Liquid,manual_curated,true
+HPE,Hewlett Packard Enterprise,Servers,Liquid,manual_curated,true
+INTC,Intel,Chips,Liquid,manual_curated,true
+MU,Micron,Chips/Memory,Liquid,manual_curated,true
+ARM,Arm Holdings,Chips,Liquid,manual_curated,true
+QCOM,Qualcomm,Chips,Liquid,manual_curated,true
+AMAT,Applied Materials,Chips/Equip,Liquid,manual_curated,true
+LRCX,Lam Research,Chips/Equip,Liquid,manual_curated,true
+VRT,Vertiv,Power/Cooling,Liquid,manual_curated,true
+ETN,Eaton,Power,Liquid,manual_curated,true
+GLW,Corning,Optical,Liquid,manual_curated,true
+PSTG,Pure Storage,Storage,Liquid,manual_curated,true
+DLR,Digital Realty,REIT,Liquid,manual_curated,true
+EQIX,Equinix,REIT,Liquid,manual_curated,true
+CEG,Constellation Energy,Energy/Nuclear,Liquid,manual_curated,true
+VST,Vistra Corp,Energy,Liquid,manual_curated,true
+PLTR,Palantir,Software,Liquid,manual_curated,true
+SNOW,Snowflake,Data Cloud,Liquid,manual_curated,true
+CRWD,CrowdStrike,Security,Liquid,manual_curated,true
+PANW,Palo Alto Networks,Security,Liquid,manual_curated,true
+NET,Cloudflare,Network/Edge,Liquid,manual_curated,true
+CIEN,Ciena,Networking,Experimental,manual_curated,true
+LITE,Lumentum,Optical,Experimental,manual_curated,true
+COHR,Coherent,Optical,Experimental,manual_curated,true
+CLS,Celestica,EMS/Hardware,Experimental,manual_curated,true
+FLEX,Flex,EMS/Hardware,Experimental,manual_curated,true
+JBL,Jabil,EMS/Hardware,Experimental,manual_curated,true
+MOD,Modine,Cooling,Experimental,manual_curated,true
+STRL,Sterling Infra,Construction,Experimental,manual_curated,true
+PWR,Quanta Services,Grid Infra,Experimental,manual_curated,true
+AEIS,Advanced Energy,Power,Experimental,manual_curated,true
+NTAP,NetApp,Storage,Experimental,manual_curated,true
+WDC,Western Digital,Storage,Experimental,manual_curated,true
+HIMX,Himax,Chips,Experimental,manual_curated,true
+LSCC,Lattice Semi,Chips,Experimental,manual_curated,true
+INDI,indie Semi,Chips,Experimental,manual_curated,true
+WOLF,Wolfspeed,Chips/Power,Experimental,manual_curated,true
+IONQ,IonQ,Quantum,Experimental,manual_curated,true
+RGTI,Rigetti,Quantum,Experimental,manual_curated,true
+QUBT,Quantum Computing,Quantum,Experimental,manual_curated,true
