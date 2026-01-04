@@ -98,15 +98,19 @@ def _fetch_single_ticker(ticker: str, start_date: str) -> pd.DataFrame:
                     new_data.columns = new_data.columns.droplevel(1) # Drop ticker level if present
                     
                 # Rename to lowercase
+                # Reset index FIRST to ensure Date becomes a column
+                new_data = new_data.reset_index()
+
+                # Rename to lowercase (this handles "Date" -> "date")
                 new_data.columns = [c.lower().replace(" ", "_") for c in new_data.columns]
                 
                 # Ensure we have date as column
-                new_data = new_data.reset_index()
                 if "date" in new_data.columns:
                     new_data["date"] = pd.to_datetime(new_data["date"], utc=True)
-                else:
-                    # sometimes index is not named Date
-                    new_data["date"] = pd.to_datetime(new_data.index, utc=True)
+                elif "index" in new_data.columns:
+                    # Fallback if index had no name
+                    new_data = new_data.rename(columns={"index": "date"})
+                    new_data["date"] = pd.to_datetime(new_data["date"], utc=True)
                 
                 # Keep only needed columns
                 target_cols = ["date", "open", "adj_close", "volume"]

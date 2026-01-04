@@ -9,6 +9,8 @@ from news_impact_builder import build_impact_for_all_tickers
 from market_data import update_all_prices
 from signal_generator import generate_kpi_for_ticker, run_ticker_inference
 from monitoring import append_monitoring_snapshot
+from notifications import send_daily_report, send_critical_alert
+import time
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -22,6 +24,8 @@ def main():
     log.info("="*70)
     log.info("Starting daily update pipeline...")
     log.info("="*70)
+    
+    start_time = time.time()
     
     # Track stats per step
     summary = {}
@@ -74,6 +78,33 @@ def main():
         price_stats['failed'] = TICKERS
         pipeline_status = "partial_failure"
     summary['prices'] = price_stats
+
+    # 3b. Rebuild Training Datasets (with updated news + prices)
+    log.info("\n=== Step 3b: Rebuilding Training Datasets ===")
+    try:
+        from training_dataset import build_all_datasets
+        dataset_stats = build_all_datasets()
+        summary['datasets'] = dataset_stats
+        log.info(f"Datasets rebuilt: {len(dataset_stats.get('success', []))} OK, "
+                 f"{len(dataset_stats.get('failed', []))} failed")
+    except Exception as e:
+        log.exception(f"Error rebuilding datasets: {e}")
+        summary['datasets'] = {'success': [], 'failed': TICKERS}
+        pipeline_status = "partial_failure"
+
+    # 3c. Retrain Models (updates Brier/AUC metrics)
+    log.info("\n=== Step 3c: Retraining Models ===")
+    try:
+        from model_training import train_all_models
+        train_stats = train_all_models()
+        summary['models'] = train_stats
+        log.info(f"Models trained: {len(train_stats.get('success', []))} OK, "
+                 f"{len(train_stats.get('failed', []))} failed")
+    except Exception as e:
+        log.exception(f"Error training models: {e}")
+        summary['models'] = {'success': [], 'failed': TICKERS}
+        pipeline_status = "partial_failure"
+
 
     # 4. Generate Signals & KPI
     log.info("\n=== Step 4: Generating Signals & KPI ===")
@@ -218,6 +249,9 @@ def main():
     except Exception as e:
         log.exception(f"Error saving monitoring snapshot: {e}")
     
+    # Add snapshot to summary for reporting
+    summary['portfolio_snapshot'] = portfolio_snapshot
+    
     # --- Final Summary ---
     log.info("\n" + "="*70)
     log.info("SUMMARY OF EXECUTION:")
@@ -250,5 +284,21 @@ def main():
     log.info(f"Pipeline final status: {pipeline_status}")
     log.info("="*70)
 
+    # Dictionary cleaning for report
+    clean_summary = {}
+    for k, v in summary.items():
+        if isinstance(v, dict):
+            clean_summary[k] = v
+        else:
+            clean_summary[k] = {'info': str(v)}
+
+    duration = time.time() - start_time
+    send_daily_report(pipeline_status, clean_summary, total_duration_sec=duration)
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as e:
+        log.exception("CRITICAL FAIL at top level")
+        send_critical_alert(str(e))
+        sys.exit(1)

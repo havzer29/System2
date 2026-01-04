@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI/DC TRADING TERMINAL</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="terminal-container">
+        <header>
+            <div class="logo">ATOMIC <span class="orange">TERMINAL</span> // AI-DC </div>
+            <div class="status">
+                SYSTEM: <span class="green">ONLINE</span> | LATENCY: 12ms | <span id="clock"></span>
+                <button id="perf-button" class="action-btn" onclick="showRealPortfolioPerf()">PERFORMANCE</button>
+                <button id="retrain-button" class="action-btn">RETRAIN MODELS</button>
+                <span id="retrain-status" class="status-text"></span>
+            </div>
+        </header>
+
+        <main>
+            <!-- MAIN DASHBOARD -->
+            <div id="main-dashboard" class="dashboard-view">
+                <section class="market-overview">
+                    <div class="panel-header">MARKET WATCH</div>
+                    <div id="ticker-grid" class="grid-container">
+                        <div class="loading">LOADING DATA...</div>
+                    </div>
+                </section>
+                
+                <!-- v2.2: LEADERBOARD -->
+                <section class="leaderboard-panel">
+                    <div class="panel-header">LEADERBOARD IA/DC</div>
+                    <div id="leaderboard-container">
+                        <table id="leaderboard-table">
+                            <thead>
+                                <tr>
+                                    <th onclick="sortTable('ticker')">TICKER</th>
+                                    <th onclick="sortTable('data')">DATA</th>
+                                    <th onclick="sortTable('stage')">STAGE</th>
+                                    <th onclick="sortTable('prob')">PROB UP</th>
+                                    <th onclick="sortTable('sharpe')">SHARPE</th>
+                                    <th onclick="sortTable('mdd')">MAX DD</th>
+                                    <th onclick="sortTable('drift')">DRIFT</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leaderboard-body">
+                                <!-- Rows injected by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- PORTFOLIO SNAPSHOT -->
+                <section class="portfolio-panel">
+                    <div class="panel-header">PORTFOLIO SNAPSHOT</div>
+                    <div id="portfolio-metrics" class="portfolio-metrics">Loading...</div>
+                    <div id="portfolio-container" style="overflow-y: auto; max-height: 200px;">
+                        <table id="portfolio-table" class="kpi-table">
+                            <thead>
+                                <tr>
+                                    <th>TICKER</th>
+                                    <th>SIGNAL</th>
+                                    <th>WEIGHT</th>
+                                    <th>CONF</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="news-feed">
+                    <div class="panel-header">LIVE NEWS WIRE</div>
+                    <div id="news-list" class="news-list">
+                    </div>
+                </section>
+            </div>
+
+            <!-- COMPANY DETAIL VIEW -->
+            <section class="company-detail hidden" id="company-detail">
+                <div class="panel-header">
+                    <span id="detail-ticker">TICKER</span> // COMPANY ANALYSIS
+                    <button class="close-btn" onclick="closeDetail()">[← BACK TO MENU]</button>
+                </div>
+                <div class="detail-content">
+                    <div class="detail-row">
+                        <div class="detail-card">
+                            <h3>SIGNAL</h3>
+                            <div id="detail-signal" class="big-value">--</div>
+                            <div id="detail-prob">Prob: --</div>
+                            <div id="detail-conf">Conf: --</div>
+                        </div>
+                        <div class="detail-card">
+                            <h3>PERFORMANCE (KPI)</h3>
+                            <table class="kpi-table">
+                                <tr><td>Sharpe:</td><td id="kpi-sharpe">--</td></tr>
+                                <tr><td>Vol:</td><td id="kpi-vol">--</td></tr>
+                                <tr><td>MaxDD:</td><td id="kpi-mdd">--</td></tr>
+                            </table>
+                        </div>
+                        <div class="detail-card">
+                            <h3>MODEL HEALTH <span id="model-health-badge" class="badge">--</span> <span id="model-stage-badge" class="badge"></span></h3>
+                            <div id="model-metrics" class="small-text">--</div>
+                            <div id="model-health-drift" class="small-text" style="display:none;"></div>
+                            <div id="model-period" class="small-text">--</div>
+                            <div id="model-health-info" class="small-text" style="color: #888; font-style: italic;"></div>
+                            <div id="model-warnings" class="warning-text"></div>
+                        </div>
+                        <div class="detail-card">
+                            <h3>DATA QUALITY <span id="data-quality-badge" class="badge">--</span></h3>
+                            <div id="data-quality-status" class="small-text">Status: --</div>
+                            <div id="data-quality-price" class="small-text">Last Price: --</div>
+                            <div id="data-quality-news" class="small-text">Last News: --</div>
+                            <div id="data-quality-warning" class="warning-text" style="display:none;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="detail-row">
+                        <div class="detail-card wide">
+                            <div class="chart-header">
+                                <h3>PRICE HISTORY</h3>
+                                <div class="time-range-controls">
+                                    <button data-range="1w">1w</button>
+                                    <button data-range="5w">5w</button>
+                                    <button data-range="12w">12w</button>
+                                    <button data-range="30w">30w</button>
+                                    <button data-range="1y">1y</button>
+                                    <button data-range="2y">2y</button>
+                                </div>
+                            </div>
+                            <div id="price-chart-container" class="chart-placeholder">
+                                <div id="price-history-text" class="scroll-text"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="detail-row">
+                        <div class="detail-card wide">
+                            <h3>LATEST NEWS & IMPACT</h3>
+                            <div id="detail-news-list" class="news-list small-list"></div>
+                            
+                            <!-- v2.2: DRIVERS -->
+                            <div class="drivers-box">
+                                <h4>DRIVERS RÉCENTS</h4>
+                                <div id="drivers-content" class="small-text">--</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PORTFOLIO PERF VIEW (Grid Layout) -->
+            <section id="portfolio-perf-view" class="dashboard-view hidden">
+                 <div class="panel-header">
+                    PORTFOLIO PERFORMANCE (REAL MONEY)
+                    <span id="pp-status-bar" class="pp-status-bar">DB: -- | Last Fill: -- | Last NAV: --</span>
+                    <button class="action-btn" onclick="rebalancePortfolio()" style="margin-right: 10px; background-color: #d9534f; color: white;">[REBALANCE NOW]</button>
+                    <button class="close-btn" onclick="closeDetail()">[← BACK TO DASHBOARD]</button>
+                </div>
+
+                <!-- LEFT COL: KPI -->
+                <div class="pp-col-kpi">
+                    <div class="detail-card">
+                        <h3>NAV</h3>
+                        <div id="pp-nav" class="big-value">--</div>
+                    </div>
+                    <div class="detail-card">
+                        <h3>TOTAL RETURN</h3>
+                        <div id="pp-perf" class="big-value">--</div>
+                    </div>
+                     <div class="detail-card">
+                        <h3>METRICS</h3>
+                        <table class="kpi-table">
+                             <tr><td>Sharpe:</td><td id="pp-sharpe">--</td></tr>
+                             <tr><td>Vol:</td><td id="pp-vol">--</td></tr>
+                             <tr><td>MaxDD:</td><td id="pp-mdd">--</td></tr>
+                        </table>
+                    </div>
+                     <div class="detail-card">
+                        <h3>COSTS (CUM)</h3>
+                        <div id="pp-costs" class="big-value" style="color: #ff6666;">--</div>
+                    </div>
+                    <div class="detail-card">
+                        <h3>INFO</h3>
+                        <div class="small-text">Valuation: Adj Close</div>
+                        <div class="small-text">Exec: Next Open</div>
+                    </div>
+                </div>
+
+                <!-- MIDDLE COL: NAV CHART -->
+                <div class="pp-col-nav detail-card">
+                    <h3>NAV HISTORY ($)</h3>
+                    <div style="flex: 1; position: relative;">
+                         <canvas id="navChart"></canvas>
+                         <div id="nav-chart-msg" class="chart-placeholder" style="position:absolute;top:0;left:0;width:100%;height:100%;display:none;">No Data Yet</div>
+                    </div>
+                </div>
+
+                <!-- RIGHT COL: DD CHART -->
+                <div class="pp-col-dd detail-card">
+                     <h3>DRAWDOWN (%)</h3>
+                     <div style="flex: 1; position: relative;">
+                        <canvas id="ddChart"></canvas>
+                        <div id="dd-chart-msg" class="chart-placeholder" style="position:absolute;top:0;left:0;width:100%;height:100%;display:none;">No Data Yet</div>
+                    </div>
+                </div>
+
+                <!-- BOTTOM ROW: TABLES -->
+                <div class="pp-row-tables">
+                    <!-- POSITIONS -->
+                    <div class="pp-table-container">
+                         <div class="chart-header" style="margin:5px; border:none;"><h3>POSITIONS (LATEST)</h3></div>
+                         <div class="pp-table-scroll">
+                             <table id="pp-positions-table" class="kpi-table" style="padding: 5px;">
+                                 <thead><th>TICKER</th><th style="text-align:right;">QTY</th><th style="text-align:right;">VAL</th><th style="text-align:right;">ENTRY</th><th style="text-align:right;">LAST</th><th style="text-align:right;">PNL $</th><th style="text-align:right;">PNL %</th></thead>
+                                 <tbody></tbody>
+                             </table>
+                         </div>
+                    </div>
+                    <!-- ORDERS -->
+                     <div class="pp-table-container">
+                         <div class="chart-header" style="margin:5px; border:none;"><h3>LATEST ORDERS</h3></div>
+                         <div class="pp-table-scroll">
+                             <table id="pp-orders-table" class="kpi-table" style="padding: 5px;">
+                                 <thead><th>DATE</th><th>TICKER</th><th>SIDE</th><th style="text-align:right;">AMT</th><th style="text-align:right;">PX</th><th>STAT</th></thead>
+                                 <tbody></tbody>
+                             </table>
+                         </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <footer>
+            <div class="command-line">
+                <span class="prompt">></span> <input type="text" placeholder="ENTER COMMAND..." disabled>
+            </div>
+            <div class="">© 2025 ATOMIC SYSTEMS</div>
+        </footer>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>

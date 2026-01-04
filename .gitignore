@@ -1,15 +1,69 @@
+# Virtual environments
 .venv/
+.venv-trading/
 venv/
+env/
+
+# Node
 node_modules/
+
+# Python cache
 __pycache__/
 *.pyc
-*.log
-.DS_Store
+*.pyo
+*.pyd
+.Python
 
-# Data / artefacts générés (à ajuster selon tes besoins)
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Environment variables (CRITICAL - never commit)
+.env
+.env.local
+.env.*.local
+
+# Data / generated artifacts
 data/prices/
 data/training/
 data/models/
 data/impact/
+data/news/
+data/backtest/
+data/signals/
+data/monitoring/
+data/portfolio/
+
+# Database files
+*.db
 data/news.db
+
+# Model files
+models/
+
+# Backup folders
 backup versions/
+backups/
+
+# Distribution
+dist/
+build/
+*.egg-info/
+
+# Coverage reports
+htmlcov/
+.coverage
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/

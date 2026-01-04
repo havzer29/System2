@@ -4,6 +4,7 @@ import pandas as pd
 import numpy as np
 import yaml
 from typing import List, Optional
+import sys
 
 # Constants
 HORIZON_DAYS = 20
@@ -13,6 +14,8 @@ log = logging.getLogger(__name__)
 
 from tickers import get_watchlist, get_watchlist_path
 from utils_io import ensure_outdir_and_write
+from features_v2 import prepare_features_for_ticker
+from macro_indicators import fetch_macro_history
 
 def _load_dataset(ticker: str, dataset_dir: str = "data/training") -> pd.DataFrame:
     """
@@ -99,67 +102,99 @@ def build_dataset_for_ticker(
     # 2. Load Impact
     df_i = _load_impact_daily(ticker, impact_dir)
     
-    # 3. Left Join (Preserve all market days)
-    # Join on date_idx
+    # 3. Left Join
     dataset = df_p.join(df_i, on="date_idx", how="left")
     
     # 4. Fill Missing News Data with 0
     dataset["impact_score"] = dataset["impact_score"].fillna(0.0)
     dataset["article_count"] = dataset["article_count"].fillna(0.0)
     
-    # 5. Price Features
-    # Ensure adj_close exists
-    if "adj_close" not in dataset.columns:
-        if "close" in dataset.columns:
-            dataset["adj_close"] = dataset["close"]
-        else:
-            log.warning(f"No close price column for {ticker}. Skipping.")
-            return None
-            
-    # Returns (Features)
-    dataset["ret_1d"] = dataset["adj_close"].pct_change(1)
-    dataset["ret_5d"] = dataset["adj_close"].pct_change(5)
-    dataset["ret_20d"] = dataset["adj_close"].pct_change(20)
-    
-    # Volatility (Annualized)
-    dataset["vol_20d"] = dataset["ret_1d"].rolling(20).std() * np.sqrt(252)
-    
-    # Momentum (Price / MA20 - 1)
-    dataset["ma_20"] = dataset["adj_close"].rolling(20).mean()
-    dataset["mom_20d"] = (dataset["adj_close"] / dataset["ma_20"]) - 1
-    
-    # 6. News Rolling Features
+    # Calculate Rolling News Features MANUALLY (specific to this dataset)
+    # Impact features
     for w in [3, 7, 30]:
         dataset[f"news_count_{w}d"] = dataset["article_count"].rolling(w).sum()
         
     for w in [7, 30]:
         dataset[f"impact_sum_{w}d"] = dataset["impact_score"].rolling(w).sum()
         dataset[f"impact_mean_{w}d"] = dataset["impact_score"].rolling(w).mean()
+
+    # 5. Market Features (Using features_v2)
+    # Load Macro
+    try:
+        macro_path = Path("data/macro/macro_history.csv")
+        if macro_path.exists():
+            macro_df = pd.read_csv(macro_path, index_col=0, parse_dates=True)
+            # Standardize index to datetime UTC
+            macro_df.index = pd.to_datetime(macro_df.index, utc=True)
+            print(f"DEBUG {ticker} MACRO LOADED: Shape={macro_df.shape}")
+        else:
+            log.warning("data/macro/macro_history.csv not found. Fetching online...")
+            macro_df = fetch_macro_history(start_date="2010-01-01")
+            
+    except Exception as e:
+        log.warning(f"Error fetching macro for {ticker}: {e}")
+        macro_df = None
         
+    # Compute Features
+    # Note: prepare_features_for_ticker drops NaNs internally! 
+    # But now features_v2 handles column dropping, so safe.
+    market_feats = prepare_features_for_ticker(df_p, macro_df)
+    
+    if market_feats.empty:
+        log.warning(f"Market features empty for {ticker}. Skipping.")
+        return None
+
+    # Join Market Features to Dataset
+    # simple left join on index (both should be UTC datetime normalized)
+    full_df = dataset.join(market_feats, rsuffix="_mkt", how="left")
+    
     # 7. Labels (Lookahead)
     # y = 1 if close[t+H] > close[t]
-    # We use adj_close for consistency
-    dataset["future_close"] = dataset["adj_close"].shift(-HORIZON_DAYS)
+    # We use adj_close (which might be in full_df or dataset)
+    # market_feats has 'Close' (capitalized).
+    # Use 'Close' from market_feats if available
+    price_col = "Close" if "Close" in full_df.columns else "adj_close"
     
-    # We only compute y where future_close is available
-    dataset["y"] = (dataset["future_close"] > dataset["adj_close"]).astype(int)
+    if price_col not in full_df.columns:
+        log.warning(f"Price col missing for {ticker}")
+        return None
+        
+    full_df["future_close"] = full_df[price_col].shift(-HORIZON_DAYS)
+    full_df["y"] = (full_df["future_close"] > full_df[price_col]).astype(int)
     
     # 8. Clean up
-    # Drop rows where Features are NaN (beginning of series) 
-    # OR where Labels are NaN (end of series)
-    # Be careful: shift(-H) makes last H rows have NaN future_close.
-    # pct_change etc make first rows NaN.
+    FEATURE_COLS = [
+        'impact_score', 'article_count',
+        'ret_1d', 'ret_5d', 'ret_20d',
+        'vol_5d', 'vol_20d', # vol_1d removed
+        'mom_20d',
+        'news_count_3d', 'news_count_7d', 'news_count_30d',
+        'impact_sum_7d', 'impact_mean_7d',
+        'impact_sum_30d', 'impact_mean_30d',
+        # Technical indicators
+        'rsi_14', 'macd', 'macd_signal', 'macd_hist', 'bb_position',
+        # Macro indicators
+        'vix', 'yield_10y', 'vix_slope_5d', 'yield_change_5d', 'high_vix'
+    ]
     
-    dataset_clean = dataset.dropna()
+    # Include only columns that exist
+    cols_to_keep = [price_col] + [c for c in FEATURE_COLS if c in full_df.columns] + ['future_close', 'y']
+    
+    # Filter to only needed columns before dropna
+    dataset_subset = full_df[cols_to_keep].copy()
+    
+    # Drop rows where features or labels are NaN
+    dataset_clean = dataset_subset.dropna()
     
     if dataset_clean.empty:
         log.warning(f"Dataset empty after cleaning for {ticker}.")
+        # Debug why
         return None
         
     # Validations
     orig_len = len(df_p)
     new_len = len(dataset_clean)
-    log.info(f"Dataset for {ticker}: {new_len} rows (from {orig_len} prices).")
+    log.info(f"Dataset for {ticker}: {new_len} rows (from {orig_len} prices), {len(cols_to_keep)} columns.")
     
     # Save
     out_path = Path(outdir)
@@ -193,8 +228,10 @@ def build_all_datasets(
             res = build_dataset_for_ticker(ticker=t, impact_dir=impact_dir, outdir=outdir)
             if res:
                 stats['success'].append(t)
+                print(f"SUCCESS: {t} -> {res}")
             else:
                 stats['failed'].append(t)
+                print(f"FAILED: {t}")
         except Exception as e:
             log.exception(f"Error building dataset for {t}: {e}")
             stats['failed'].append(t)

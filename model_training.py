@@ -15,6 +15,7 @@ from sklearn.metrics import brier_score_loss, roc_auc_score
 from utils_io import ensure_outdir_and_write
 from tickers import get_watchlist
 from calibration import fit_calibrator
+from ensemble_model import EnsemblePredictor
 
 log = logging.getLogger(__name__)
 
@@ -113,7 +114,7 @@ def time_series_splits(
         
     return splits
 
-def train_logistic_for_ticker(
+def train_model_for_ticker(
     ticker: str,
     dataset_dir: str | Path = "data/training",
     outdir: str | Path = "models",
@@ -150,10 +151,36 @@ def train_logistic_for_ticker(
         ensure_outdir_and_write(model_dir / "metadata.json", save_json, meta)
         return None
         
-    feature_cols = [c for c in df.columns if c.startswith("count_") or c.startswith("score_")]
+    # Define expected feature columns based on training_dataset.py output
+    # Features include: impact, news counts, price returns, volatility, momentum, technicals
+    FEATURE_PREFIXES = (
+        'impact_',      # impact_score, impact_sum_7d, impact_mean_7d, etc.
+        'news_count_',  # news_count_3d, news_count_7d, news_count_30d
+        'ret_',         # ret_1d, ret_5d, ret_20d
+        'vol_',         # vol_20d
+        'mom_',         # mom_20d
+        'rsi_',         # rsi_14
+        'macd',         # macd, macd_signal, macd_hist
+        'bb_',          # bb_position
+        'vix',          # vix, vix_slope_5d, high_vix
+        'yield_',       # yield_10y, yield_change_5d
+        'article_count' # article_count (exact match)
+    )
+    
+    # Exclude target and metadata columns
+    EXCLUDE_COLS = {'session_date', 'date_idx', 'adj_close', 'future_close', 'y', 'ma_20'}
+    
+    feature_cols = [
+        c for c in df.columns 
+        if (c.startswith(FEATURE_PREFIXES) or c == 'article_count')
+        and c not in EXCLUDE_COLS
+    ]
+    
     if not feature_cols:
-        log.warning(f"Aucune feature valide pour {ticker}. Ticker sauté.")
+        log.warning(f"Aucune feature valide pour {ticker}. Colonnes disponibles: {df.columns.tolist()}")
         return None
+    
+    log.info(f"Features pour {ticker}: {feature_cols}")
         
     X = df[feature_cols].values.astype(float)
     y = df["y"].values.astype(int)
@@ -181,9 +208,11 @@ def train_logistic_for_ticker(
     else:
         stage = "mature"
     
-    log.info(f"Training modèle logistique pour {ticker} ({n} échantillons, stage={stage}).")
+    log.info(f"Training modèle Ensemble pour {ticker} ({n} échantillons, stage={stage}).")
     
-    model = LogisticRegression(max_iter=1000)
+    # Use Ensemble (Optuna enabled if mature)
+    use_optuna = (stage == "mature")
+    model = EnsemblePredictor(use_optuna=use_optuna, n_trials=15)
     brier = None
     auc = None
     
@@ -219,7 +248,16 @@ def train_logistic_for_ticker(
         
         if splits and stage == "mature":
             for t_idx, v_idx in splits:
-                m_cv = LogisticRegression(max_iter=1000)
+                # Skip fold if training set has only one class
+                if len(np.unique(y[t_idx])) < 2:
+                    log.debug(f"Skipping CV fold for {ticker}: single class in training set")
+                    continue
+                    
+                if len(np.unique(y[t_idx])) < 2:
+                    log.debug(f"Skipping CV fold for {ticker}: single class in training set")
+                    continue
+                    
+                m_cv = EnsemblePredictor(use_optuna=False) # Faster CV without nested Optuna
                 m_cv.fit(X[t_idx], y[t_idx])
                 if len(v_idx) > 0:
                     p_cv = m_cv.predict_proba(X[v_idx])[:, 1]
@@ -244,6 +282,28 @@ def train_logistic_for_ticker(
             prob_valid_cv = np.array([])
 
         # 2. Training Final
+        # Check if training set has both classes
+        if len(np.unique(y_train)) < 2:
+            log.warning(f"Training data for {ticker} has only one class. Using fallback model.")
+            # Create a dummy model that predicts class probability based on class distribution
+            class_prob = np.mean(y_train)  # Probability of class 1
+            
+            # We can't train a real model, so we'll save metadata and skip
+            meta = ModelMetadata(
+                ticker=ticker, n_samples=n, n_train=n_train, n_valid=n_valid,
+                start_date=start_date, end_date=end_date,
+                feature_names=feature_cols, brier=None, auc=None,
+                stage="single_class", model_status="NO_MODEL",
+                calibration_method="none", calibration_status="single_class_data"
+            )
+            outdir = Path(outdir)
+            model_dir = outdir / ticker
+            def save_json(p, obj):
+                with open(p, "w") as f:
+                    json.dump(asdict(obj), f, indent=2)
+            ensure_outdir_and_write(model_dir / "metadata.json", save_json, meta)
+            return None
+        
         model.fit(X_train, y_train)
         
         if n_valid < MIN_VALID_SAMPLES_FOR_METRICS:
@@ -323,7 +383,9 @@ def train_logistic_for_ticker(
         with open(p, "wb") as f:
             pickle.dump(obj, f)
             
-    ensure_outdir_and_write(model_dir / "model.pkl", save_pickle, model)
+            
+    # For EnsemblePredictor, we use its save method which stores the object (with imputer/scaler)
+    model.save(str(model_dir / "model.pkl"))
     
     if calibrator:
         ensure_outdir_and_write(model_dir / "calibration.pkl", save_pickle, calibrator)
@@ -352,7 +414,7 @@ def train_all_models(
     stats = {'success': [], 'failed': []}
     for t in tickers:
         try:
-            path = train_logistic_for_ticker(t, dataset_dir, outdir)
+            path = train_model_for_ticker(t, dataset_dir, outdir)
             if path:
                 stats['success'].append(t)
             else:

@@ -10,9 +10,17 @@ from news_storage import upsert_articles, get_latest_published_at, init_schema
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 log = logging.getLogger(__name__)
 
-# Default API Key (can be overridden by env var)
-NEWSAPI_KEY = os.environ.get("NEWSAPI_KEY", "abd458afae504e6abb78fed38286c305")
+# API Key from environment variable ONLY - no default for security
+NEWSAPI_KEY = os.environ.get("NEWSAPI_KEY", "")
 NEWSAPI_ENDPOINT = "https://newsapi.org/v2/everything"
+
+# Validate API key at module load
+if not NEWSAPI_KEY:
+    log.warning(
+        "⚠️  NEWSAPI_KEY environment variable not set. "
+        "News fetching will be disabled. "
+        "Set it in your .env file or environment."
+    )
 
 def fetch_news_for_ticker(ticker: str) -> tuple[int, str]:
     """

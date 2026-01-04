@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 from utils_io import ensure_outdir_and_write
 from typing import Dict, Any, List
+from database import market_db
 
 # Optionnel: yfinance si dispo (sinon seul Stooq est utilisé)
 try:
@@ -135,8 +136,8 @@ def _stooq_fetch(ticker: str, start_str: str) -> pd.DataFrame:
     return out
 
 
-def load_prices(ticker: str, since: str | None, source: str = "stooq") -> pd.DataFrame:
-    """Charge les prix ajustés quotidiens avec index tz-aware UTC."""
+def fetch_prices_online(ticker: str, since: str | None, source: str = "stooq") -> pd.DataFrame:
+    """Télécharge les prix ajustés quotidiens (index tz-aware UTC) depuis une source externe."""
     if source.lower() == "stooq":
         try:
             df = _stooq_fetch(ticker, since or "1900-01-01")
@@ -147,10 +148,29 @@ def load_prices(ticker: str, since: str | None, source: str = "stooq") -> pd.Dat
             df = yf.download(ticker, start=since or "1900-01-01", progress=False, auto_adjust=True, interval="1d")
             if df.empty:
                 raise ValueError(f"Pas de données prix pour {ticker}")
+             # Handle yfinance multi-index columns if present
+            if isinstance(df.columns, pd.MultiIndex):
+                # Flatten or select 'Adj Close' / 'Close'
+                 # Simple heuristic: if 'Adj Close' exists, use it, else 'Close'
+                if 'Adj Close' in df.columns.get_level_values(0):
+                    df = df['Adj Close']
+                elif 'Close' in df.columns.get_level_values(0):
+                    df = df['Close']
+                # If it's a DataFrame after selection (multi-ticker download?), pick first col
+                if isinstance(df, pd.DataFrame) and df.shape[1] > 0:
+                    df = df.iloc[:, 0].to_frame('adj_close')
+                else: 
+                     df = df.to_frame('adj_close')
+            
             df.index = pd.to_datetime(df.index, utc=True)
-            df = df.rename(columns={"Adj Close": "adj_close"})
+            # rename if needed, though yfinance usually gives Close/Adj Close
             if "adj_close" not in df.columns:
-                df["adj_close"] = df["Close"]
+                 # Check if we have standard columns
+                if "Adj Close" in df.columns:
+                    df = df.rename(columns={"Adj Close": "adj_close"})
+                elif "Close" in df.columns:
+                    df["adj_close"] = df["Close"]
+            
             df = df[["adj_close"]].dropna()
     else:
         # yfinance par défaut
@@ -159,15 +179,59 @@ def load_prices(ticker: str, since: str | None, source: str = "stooq") -> pd.Dat
         df = yf.download(ticker, start=since or "1900-01-01", progress=False, auto_adjust=True, interval="1d")
         if df.empty:
             raise ValueError(f"Pas de données prix pour {ticker}")
+            
+        # Handle yfinance multi-index columns
+        if isinstance(df.columns, pd.MultiIndex):
+            if 'Adj Close' in df.columns.get_level_values(0):
+                df = df['Adj Close']
+            elif 'Close' in df.columns.get_level_values(0):
+                df = df['Close']
+            if isinstance(df, pd.DataFrame) and df.shape[1] > 0:
+                df = df.iloc[:, 0].to_frame('adj_close')
+            else:
+                 df = df.to_frame('adj_close')
+
         df.index = pd.to_datetime(df.index, utc=True)
-        df = df.rename(columns={"Adj Close": "adj_close"})
         if "adj_close" not in df.columns:
-            df["adj_close"] = df["Close"]
+             if "Adj Close" in df.columns:
+                df = df.rename(columns={"Adj Close": "adj_close"})
+             elif "Close" in df.columns:
+                df["adj_close"] = df["Close"]
+        
         df = df[["adj_close"]].dropna()
 
     if since is not None:
         df = df[df.index >= as_utc(since)]
     return df
+
+def load_prices(ticker: str, since: str | None, source: str = "local") -> pd.DataFrame:
+    """
+    Charge les prix. 
+    Source 'local' (défaut) = SQLite (market_db).
+    Source 'stooq'/'yahoo' = Online fetch (utilise fetch_prices_online).
+    """
+    if source == "local":
+        # Load from SQLite
+        df = market_db.load_prices(ticker, start_date=since)
+        if df.empty:
+             log.warning(f"No local prices found for {ticker}")
+             return df
+        
+        # Adapt column names for backtest compatibility
+        # SQLite has Open, High, Low, Close, Volume. Backtest needs 'adj_close' (or uses Close)
+        # We'll use Close as adj_close for now as market_db saves whatever was passed.
+        # Wait, saved stooq data has actual prices. SQLite stores them as 'close', etc.
+        # We need to map 'close' to 'adj_close' if not present.
+        if "Close" in df.columns:
+             df["adj_close"] = df["Close"]
+        elif "close" in df.columns:
+             df["adj_close"] = df["close"]
+             
+        # Ensure UTC index
+        df.index = pd.to_datetime(df.index, utc=True)
+        return df[["adj_close"]].sort_index()
+    else:
+        return fetch_prices_online(ticker, since, source)
 
 
 # --- Signal -------------------------------------------------------------------
@@ -401,7 +465,7 @@ def run_portfolio_backtest(
     for t in tickers:
         # Load prices
         try:
-            px = load_prices(t, since=None, source="stooq")
+            px = load_prices(t, since=None, source="local")
         except:
             continue
             

@@ -5,6 +5,12 @@ import logging
 from pathlib import Path
 from itertools import product
 from portfolio_backtest import build_daily_signal, backtest, load_prices, compute_per_ticker_kpi
+import joblib
+
+# ML Imports
+from ensemble_model import EnsemblePredictor
+from features_v2 import prepare_features_for_ticker
+from macro_indicators import fetch_macro_history
 
 log = logging.getLogger(__name__)
 
@@ -21,7 +27,112 @@ def run_ticker_inference(ticker: str) -> dict | None:
         log.warning(f"Inference: Impact file not found for {ticker}: {aligned_path}")
         return None
 
-    # v2.3 Priority: Check signals_history.csv for calibrated probability
+    # v3.0: ML Model Inference using EnsemblePredictor
+    model_path = Path(f"models/{ticker}/model.pkl")
+    if model_path.exists():
+        try:
+            # 1. Load Model
+            # use_optuna=False, n_trials=10 are dummy here as we load fitted model
+            # But we can just use joblib.load if class is available
+            model = EnsemblePredictor.load(str(model_path))
+            
+            # 2. Prepare Feature Data (Latest)
+            # We need prices and macro
+            prices = load_prices(ticker, since="2020-01-01", source="stooq")
+            if prices.empty:
+                log.warning(f"Inference {ticker}: No prices found")
+            else:
+                try:
+                    macro_df = fetch_macro_history(start_date="2020-01-01")
+                except:
+                    macro_df = pd.DataFrame()
+                    
+                # Generate features
+                # Note: prepare_features_for_ticker drops NaNs (rolling windows)
+                df_feats = prepare_features_for_ticker(prices, macro_df)
+                
+                if not df_feats.empty:
+                     # Join Impact Features (Last available)
+                     # We need to construct impact features like in training_dataset.py
+                     # This is code duplication. Ideally should be shared.
+                     # For now, simplistic impact logic:
+                     imp_df = pd.read_csv(aligned_path, parse_dates=["date"])
+                     imp_df = imp_df.sort_values("date").set_index("date")
+                     # ... impact feature logic ...
+                     # Actually, to avoid duplication and errors, inference should use same pipeline.
+                     # But implementing full pipeline here is complex.
+                     # Let's simplify:
+                     # If model uses 'impact_score', we must provide it.
+                     # Let's assume for now we use 'features_v2' generic features ONLY?
+                     # NO, training_dataset joins impact.
+                     # If I don't provide impact cols, model (VotingClassifier) will crash or complain?
+                     # Sklearn models expect exact same columns if Dataframe, or array shape.
+                     # EnsemblePredictor wraps sklearn.
+                     pass
+                     
+                     # Wait, proper way:
+                     # Use 'training_dataset.build_dataset_for_ticker' to generate the CSV 
+                     # but without filtering/lookahead?
+                     # Or load the 'dataset.csv' created by daily_update just before?
+                     # 'daily_update.py' calls 'build_all_datasets' at step 3b.
+                     # So 'data/training/{ticker}_dataset.csv' IS FRESH!
+                     # We can just load last row of that dataset!
+                     
+                dataset_path = Path(f"data/training/{ticker}_dataset.csv")
+                if dataset_path.exists():
+                     df_data = pd.read_csv(dataset_path, parse_dates=["session_date"])
+                     df_data = df_data.sort_values("session_date")
+                     
+                     if not df_data.empty:
+                        last_row_df = df_data.iloc[[-1]] # Keep as DF
+                        date_str = last_row_df["session_date"].iloc[0].strftime("%Y-%m-%d")
+                        
+                        # Load metadata to get feature names used in training
+                        meta_path = Path(f"models/{ticker}/metadata.json")
+                        import json
+                        feature_names = []
+                        if meta_path.exists():
+                             with open(meta_path, "r") as f:
+                                 meta = json.load(f)
+                                 feature_names = meta.get("feature_names", [])
+                        
+                        if feature_names:
+                            # Select features
+                            X_live = last_row_df[feature_names].values
+                            
+                            # Predict
+                            prob = model.predict_proba(X_live)[:, 1][0]
+                            
+                            # Logic for Signal
+                            # Centered Prob
+                            p_centered = prob - 0.5
+                            weight = 2.0 * p_centered # -1 to 1
+                            # Clip
+                            weight = max(-1.0, min(1.0, weight))
+                            confidence = abs(weight) # Simple confidence
+                            
+                            call = "NEUTRAL"
+                            if weight > 0.05: call = "LONG"
+                            elif weight < -0.05: call = "SHORT"
+                            
+                            log.info(f"Inference ML {ticker}: Date={date_str}, Prob={prob:.4f} -> Weight={weight:.4f}")
+                            
+                            return {
+                                "ticker": ticker,
+                                "signal": call,
+                                "weight": weight,
+                                "confidence": confidence,
+                                "source": "ml_ensemble"
+                            }
+                        else:
+                             log.warning(f"Inference {ticker}: No feature names in metadata")
+                else:
+                     log.warning(f"Inference {ticker}: No training dataset found (inference requires it)")
+
+        except Exception as e:
+            log.error(f"Inference ML error for {ticker}: {e}")
+            
+    # v2.3 Priority: Check signals_history.csv (Legacy/Fallback if ML fails)
     try:
         signals_path = Path("data/signals/signals_history.csv")
         if signals_path.exists():

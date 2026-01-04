@@ -1,0 +1,13 @@
+tickers:
+- NVDA
+- AMD
+- INTC
+- MSFT
+- GOOGL
+- TSM
+- AVGO
+- META
+start: '2017-01-01'
+benchmark: QQQ
+training:
+  window_years: 2

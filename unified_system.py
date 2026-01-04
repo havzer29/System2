@@ -26,9 +26,17 @@ from portfolio_performance import (
     portfolio_update_on_server_start,
     load_nav_history,
     load_positions_current,
+    rebalance_portfolio,
+    validate_portfolio_state,
+    get_latest_price,
+    build_positions_from_signals,
+    save_positions_current,
+    append_nav_row,
+    mark_to_market,
     PORTFOLIO_DIR
 )
 from tickers import get_watchlist
+from monitoring import load_monitoring_history, compute_drift_flags
 
 # --- EMBEDDED WEB ASSETS ---
 
@@ -2297,12 +2305,43 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         except Exception as e:
             logging.error(f"Error sending JSON: {e}")
 
+    def _serve_static_file(self, filepath: str, content_type: str):
+        """Serve a static file from the filesystem."""
+        try:
+            static_path = Path(filepath)
+            if static_path.exists():
+                content = static_path.read_text(encoding='utf-8')
+                self.send_response(200)
+                self.send_header('Content-Type', content_type)
+                self.send_header('Content-Length', str(len(content.encode('utf-8'))))
+                self.end_headers()
+                self.wfile.write(content.encode('utf-8'))
+            else:
+                logging.error(f"Static file not found: {filepath}")
+                self.send_error(404, f"File not found: {filepath}")
+        except Exception as e:
+            logging.error(f"Error serving static file {filepath}: {e}")
+            self.send_error(500, str(e))
+
     def do_GET(self):
         parsed_path = urlparse(self.path)
         
         if parsed_path.path == '/favicon.ico':
             self.send_response(204)
             self.end_headers()
+            return
+
+        # Serve Static Files
+        if parsed_path.path == '/' or parsed_path.path == '/index.html':
+            self._serve_static_file("static/index.html", "text/html")
+            return
+        
+        if parsed_path.path == '/script.js':
+            self._serve_static_file("static/script.js", "application/javascript")
+            return
+            
+        if parsed_path.path == '/style.css':
+            self._serve_static_file("static/style.css", "text/css")
             return
 
         if parsed_path.path == '/api/inference':
@@ -2332,22 +2371,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(json.dumps(details).encode())
             
         elif parsed_path.path == '/' or parsed_path.path == '/index.html':
-            self.send_response(200)
-            self.send_header('Content-type', 'text/html')
-            self.end_headers()
-            self.wfile.write(INDEX_HTML.encode())
+            self._serve_static_file('static/index.html', 'text/html')
             
         elif parsed_path.path == '/style.css':
-            self.send_response(200)
-            self.send_header('Content-type', 'text/css')
-            self.end_headers()
-            self.wfile.write(STYLE_CSS.encode())
+            self._serve_static_file('static/style.css', 'text/css')
             
         elif parsed_path.path == '/script.js':
-            self.send_response(200)
-            self.send_header('Content-type', 'application/javascript')
-            self.end_headers()
-            self.wfile.write(SCRIPT_JS.encode())
+            self._serve_static_file('static/script.js', 'application/javascript')
             
         elif parsed_path.path == '/api/leaderboard':
             # v2.2: Leaderboard Endpoint
@@ -2359,9 +2389,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 df_kpi = load_per_ticker_kpi()
                 
                 # Load monitoring for drift
-                from monitoring import load_monitoring_history, compute_drift_flags
+                # Load monitoring for drift
                 history = load_monitoring_history()
-                from portfolio_performance import load_positions_current, load_nav_history, get_latest_price, build_positions_from_signals, save_positions_current, append_nav_row, mark_to_market, rebalance_portfolio, validate_portfolio_state
                     
                 drift_flags = compute_drift_flags(history)
                 
@@ -2501,6 +2530,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 "gross_exposure": 0.0,
                 "net_exposure": 0.0,
                 "n_positions": 0,
+                "costs_cum": 0.0,
+                "sharpe": None,
+                "vol": None,
                 "last_update_date": None,
                 "warnings": warnings,
                 "audit_status": "OK" if not warnings else "WARNING"
@@ -2576,7 +2608,44 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 })
                 
             self._send_json({"coverage": report, "total_active": len(active)})
-            
+            return
+
+        elif parsed_path.path == '/api/macro':
+            # Serve Macro Data
+            try:
+                macro_path = Path("data/macro/macro_features.json")
+                if macro_path.exists():
+                    with open(macro_path, 'r') as f:
+                        data = json.load(f)
+                    self._send_json(data)
+                else:
+                    self._send_json({"error": "No macro data found"})
+            except Exception as e:
+                self._send_json({"error": str(e)})
+            return
+
+        elif parsed_path.path == '/api/earnings':
+            # Serve Earnings Data
+            try:
+                earning_path = Path("data/earnings/earnings_features.csv")
+                if earning_path.exists():
+                    df = pd.read_csv(earning_path)
+                    data = df.to_dict(orient="records")
+                    self._send_json({"earnings": data})
+                else:
+                    self._send_json({"earnings": []})
+            except Exception as e:
+                self._send_json({"error": str(e)})
+            return
+
+        elif parsed_path.path == '/api/health':
+            # Serve System Health
+            try:
+                from monitor_system import check_system_health
+                health = check_system_health()
+                self._send_json(health)
+            except Exception as e:
+                self._send_json({"status": "ERROR", "message": str(e)})
             return
 
 
@@ -2690,7 +2759,50 @@ def main():
         print("   This will fetch real news from NewsAPI.")
     elif args.mode == "inference":
         print("Running inference...")
-        results = run_system_inference()
+        # Assume run_system_inference takes list of tickers or fetches internally
+        # Actually run_system_inference takes tickers list
+        watchlist = get_active_tickers()
+        results = run_system_inference(watchlist)
+        
+        # Save results to signals_history.csv for Rebalance usage
+        sig_path = Path("data/signals/signals_history.csv")
+        new_rows = []
+        # Use current date (simulated or real)
+        # Using simple real date for now to break simulation stale state
+        today_str = datetime.now().strftime("%Y-%m-%d")
+        
+        for res in results:
+            w = res.get("weight", 0.0)
+            sig = res.get("signal", "NEUTRAL")
+            pos = 1 if sig == "LONG" else (-1 if sig == "SHORT" else 0)
+            
+            new_rows.append({
+                "date": today_str,
+                "ticker": res["ticker"],
+                "prob_up_raw": 0.5 + w/2,
+                "prob_up": 0.5 + w/2,
+                "signal_raw": w,
+                "position": pos,
+                "weight_raw": abs(w)
+            })
+            
+        if new_rows:
+            new_df = pd.DataFrame(new_rows)
+            if sig_path.exists():
+                try:
+                    old_df = pd.read_csv(sig_path)
+                    # Deduplicate mainly on date+ticker
+                    # Or just drop today's
+                    # Just append for history context
+                    final_df = pd.concat([old_df, new_df], ignore_index=True)
+                except Exception:
+                    final_df = new_df
+            else:
+                final_df = new_df
+                
+            final_df.to_csv(sig_path, index=False)
+            print(f"Saved {len(new_rows)} signals to {sig_path}")
+
         print(json.dumps(results, indent=2))
     elif args.mode == "server":
         # Check if data exists, but don't generate dummy data

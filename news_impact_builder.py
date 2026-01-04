@@ -10,7 +10,21 @@ from news_storage import fetch_articles
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 log = logging.getLogger(__name__)
 
-# --- Impact Heuristics (Copied from impact_pipeline.py) ---
+# Check if FinBERT is available
+_USE_FINBERT = False
+_finbert_module = None
+
+try:
+    from finbert_sentiment import finbert_score, is_available, analyze_batch
+    if is_available():
+        _USE_FINBERT = True
+        log.info("FinBERT is available - using advanced NLP sentiment analysis")
+    else:
+        log.info("FinBERT dependencies not installed - using rule-based scoring")
+except ImportError:
+    log.info("FinBERT module not found - using rule-based scoring")
+
+# --- Impact Heuristics (Fallback when FinBERT not available) ---
 POS_PATTERNS = re.compile(
     r"(record\s+order|partnership|wins\s+deal|beats\s+estimate|guidance\s+raise|"
     r"expands|launch(es)?|surge|growth|award|wins|adds\s+capacity|"
@@ -27,6 +41,7 @@ NEG_PATTERNS = re.compile(
 def rule_based_score(text: str) -> float:
     """
     Returns a score in [-1, 1] based on pattern occurrences.
+    This is the fallback when FinBERT is not available.
     """
     if not isinstance(text, str):
         return 0.0
@@ -39,14 +54,45 @@ def rule_based_score(text: str) -> float:
 
 def calculate_impact_score(row) -> float:
     """
-    Calculates impact score if not present.
+    Calculates impact score for a news article.
+    Uses FinBERT if available, otherwise falls back to rule-based scoring.
     """
+    # Check if score already exists
     if row.get('impact_score') and row['impact_score'] != 0.0:
         return float(row['impact_score'])
     
     # Combine title and description for scoring
     text = f"{row.get('title', '')}. {row.get('description', '')}"
-    return rule_based_score(text)
+    
+    if _USE_FINBERT:
+        try:
+            return finbert_score(text)
+        except Exception as e:
+            log.warning(f"FinBERT error, falling back to rule-based: {e}")
+            return rule_based_score(text)
+    else:
+        return rule_based_score(text)
+
+
+def calculate_impact_scores_batch(df: pd.DataFrame) -> pd.Series:
+    """
+    Calculate impact scores for a DataFrame of articles efficiently.
+    Uses batch processing for FinBERT.
+    """
+    # Combine title and description
+    texts = (df['title'].fillna('') + '. ' + df['description'].fillna('')).tolist()
+    
+    if _USE_FINBERT:
+        try:
+            log.info(f"Processing {len(texts)} articles with FinBERT...")
+            results = analyze_batch(texts, batch_size=16)
+            scores = [r.score for r in results]
+            return pd.Series(scores, index=df.index)
+        except Exception as e:
+            log.warning(f"FinBERT batch error, falling back to rule-based: {e}")
+    
+    # Fallback to rule-based
+    return pd.Series([rule_based_score(t) for t in texts], index=df.index)
 
 # --- Alignment Logic ---
 def align_to_session(ts: pd.Timestamp, cutoff_utc: int = 21, open_et_hhmm: str = '13:30') -> pd.Timestamp:
@@ -100,8 +146,11 @@ def build_impact_for_ticker(ticker: str, outdir: str = "data/impact") -> Optiona
     # Ensure published_at is datetime
     df['published'] = pd.to_datetime(df['published_at'], utc=True)
     
-    # Calculate impact score if missing
-    df['impact_score'] = df.apply(calculate_impact_score, axis=1)
+    # Calculate impact scores efficiently (uses batch processing if FinBERT available)
+    if _USE_FINBERT and len(df) > 1:
+        df['impact_score'] = calculate_impact_scores_batch(df)
+    else:
+        df['impact_score'] = df.apply(calculate_impact_score, axis=1)
     
     # Debug logging for impact stats
     log.info(f"Impact stats for {ticker}: count={len(df)}, "
